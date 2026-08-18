@@ -1,75 +1,37 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
     FlatList,
     Pressable,
     StyleSheet,
     Text,
+    TextInput,
     View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import MarketRow from '@/components/market_rows';
+import { MARKETS, Market } from '@/data/markets';
 import { Colors } from '@/theme/theme';
 
-export type Market = {
-    symbol: string;
-    name: string;
-    price: string;
-    change: string;
-    favorite: boolean;
-    type: 'perp' | 'spot';
-};
+type Filter = 'all' | 'favorites' | 'perps';
 
-const initialMarkets: Market[] = [
-    {
-        symbol: 'BTC-PERP',
-        name: 'Bitcoin',
-        price: '$105,230',
-        change: '+1.24%',
-        favorite: true,
-        type: 'perp',
-    },
-    {
-        symbol: 'ETH-PERP',
-        name: 'Ethereum',
-        price: '$4,210',
-        change: '-0.32%',
-        favorite: false,
-        type: 'perp',
-    },
-    {
-        symbol: 'SOL-PERP',
-        name: 'Solana',
-        price: '$182',
-        change: '+2.18%',
-        favorite: true,
-        type: 'perp',
-    },
-    {
-        symbol: 'BTC',
-        name: 'Bitcoin',
-        price: '$105,230',
-        change: '+1.24%',
-        favorite: false,
-        type: 'spot',
-    },
+const FILTERS: { key: Filter; label: string }[] = [
+    { key: 'all', label: 'All' },
+    { key: 'favorites', label: 'Favorites' },
+    { key: 'perps', label: 'Perps' },
 ];
 
 export default function MarketScreen() {
-    const [filter, setFilter] = useState<
-        'all' | 'favorites' | 'perps'
-    >('all');
-
-    const [markets, setMarkets] = useState<Market[]>(initialMarkets);
+    const [filter, setFilter] = useState<Filter>('all');
+    const [query, setQuery] = useState('');
+    const [markets, setMarkets] = useState<Market[]>(MARKETS);
 
     const toggleFavorite = (symbol: string) => {
         setMarkets((currentMarkets) =>
             currentMarkets.map((market) =>
                 market.symbol === symbol
-                    ? {
-                        ...market,
-                        favorite: !market.favorite,
-                    }
+                    ? { ...market, favorite: !market.favorite }
                     : market
             )
         );
@@ -78,74 +40,70 @@ export default function MarketScreen() {
     const openMarket = (symbol: string) => {
         router.push({
             pathname: '/trade',
-            params: {
-                symbol,
-            },
+            params: { symbol },
         });
     };
 
-    const filteredMarkets = markets.filter((market) => {
-        if (filter === 'favorites') {
-            return market.favorite;
-        }
+    const filteredMarkets = useMemo(() => {
+        const search = query.trim().toLowerCase();
 
-        if (filter === 'perps') {
-            return market.type === 'perp';
-        }
+        return markets.filter((market) => {
+            if (filter === 'favorites' && !market.favorite) return false;
+            if (filter === 'perps' && market.type !== 'perp') return false;
 
-        return true;
-    });
+            if (!search) return true;
+
+            return (
+                market.symbol.toLowerCase().includes(search) ||
+                market.name.toLowerCase().includes(search)
+            );
+        });
+    }, [markets, filter, query]);
 
     return (
-        <View style={styles.container}>
-            {/* Header */}
+        <SafeAreaView style={styles.container} edges={['top']}>
             <View style={styles.header}>
                 <Text style={styles.title}>Markets</Text>
+                <Text style={styles.subtitle}>
+                    {filteredMarkets.length} listed
+                </Text>
             </View>
 
-            {/* Filters */}
+            <TextInput
+                value={query}
+                onChangeText={setQuery}
+                placeholder="Search markets"
+                placeholderTextColor={Colors.textTertiary}
+                autoCapitalize="characters"
+                autoCorrect={false}
+                style={styles.search}
+            />
+
             <View style={styles.filters}>
-                <Pressable onPress={() => setFilter('all')}>
-                    <Text
-                        style={
-                            filter === 'all'
-                                ? styles.activeFilter
-                                : styles.filter
-                        }
-                    >
-                        All
-                    </Text>
-                </Pressable>
+                {FILTERS.map(({ key, label }) => {
+                    const active = filter === key;
 
-                <Pressable onPress={() => setFilter('favorites')}>
-                    <Text
-                        style={
-                            filter === 'favorites'
-                                ? styles.activeFilter
-                                : styles.filter
-                        }
-                    >
-                        Favorites
-                    </Text>
-                </Pressable>
-
-                <Pressable onPress={() => setFilter('perps')}>
-                    <Text
-                        style={
-                            filter === 'perps'
-                                ? styles.activeFilter
-                                : styles.filter
-                        }
-                    >
-                        Perps
-                    </Text>
-                </Pressable>
+                    return (
+                        <Pressable
+                            key={key}
+                            onPress={() => setFilter(key)}
+                            style={[styles.chip, active && styles.chipActive]}
+                        >
+                            <Text
+                                style={active ? styles.activeFilter : styles.filter}
+                            >
+                                {label}
+                            </Text>
+                        </Pressable>
+                    );
+                })}
             </View>
 
+            <View style={styles.listHeader}>
+                <Text style={styles.listHeaderText}>Market</Text>
+                <Text style={styles.listHeaderText}>Price / 24h</Text>
+            </View>
 
-            <Text style={styles.sectionTitle}>Markets</Text>
-
-            {/* Market List */}
             <FlatList
                 data={filteredMarkets}
                 keyExtractor={(market) => market.symbol}
@@ -156,8 +114,13 @@ export default function MarketScreen() {
                         onPress={openMarket}
                     />
                 )}
+                ListEmptyComponent={
+                    <Text style={styles.empty}>No markets match that search.</Text>
+                }
+                showsVerticalScrollIndicator={false}
+                contentContainerStyle={styles.listContent}
             />
-        </View>
+        </SafeAreaView>
     );
 }
 
@@ -165,13 +128,14 @@ const styles = StyleSheet.create({
     container: {
         flex: 1,
         paddingHorizontal: 16,
-        paddingTop: 20,
+        backgroundColor: Colors.background,
     },
 
     header: {
         flexDirection: 'row',
         justifyContent: 'space-between',
-        alignItems: 'center',
+        alignItems: 'baseline',
+        paddingTop: 8,
     },
 
     title: {
@@ -180,27 +144,76 @@ const styles = StyleSheet.create({
         fontWeight: '700',
     },
 
+    subtitle: {
+        color: Colors.textTertiary,
+        fontSize: 13,
+    },
+
+    search: {
+        height: 44,
+        marginTop: 16,
+        paddingHorizontal: 14,
+        borderRadius: 12,
+        borderWidth: 1,
+        borderColor: Colors.border,
+        backgroundColor: Colors.surface,
+        color: Colors.textPrimary,
+        fontSize: 15,
+    },
+
     filters: {
         flexDirection: 'row',
-        gap: 24,
-        marginTop: 24,
+        gap: 8,
+        marginTop: 14,
+    },
+
+    chip: {
+        paddingHorizontal: 14,
+        paddingVertical: 8,
+        borderRadius: 999,
+        backgroundColor: Colors.surface,
+    },
+
+    chipActive: {
+        backgroundColor: Colors.surfaceElevated,
     },
 
     activeFilter: {
         color: Colors.textPrimary,
-        fontSize: 16,
+        fontSize: 14,
         fontWeight: '700',
     },
 
     filter: {
-        fontSize: 16,
-        color: '#888',
+        fontSize: 14,
+        fontWeight: '600',
+        color: Colors.textSecondary,
     },
 
-    sectionTitle: {
-        marginTop: 28,
-        marginBottom: 8,
-        fontSize: 18,
-        fontWeight: '600',
+    listHeader: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        marginTop: 22,
+        paddingBottom: 8,
+        borderBottomWidth: 1,
+        borderBottomColor: Colors.border,
+    },
+
+    listHeaderText: {
+        fontSize: 11,
+        color: Colors.textTertiary,
+        textTransform: 'uppercase',
+        letterSpacing: 0.6,
+    },
+
+    listContent: {
+        paddingBottom: 24,
+    },
+
+    empty: {
+        marginTop: 32,
+        textAlign: 'center',
+        color: Colors.textSecondary,
+        fontSize: 14,
     },
 });

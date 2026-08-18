@@ -3,23 +3,25 @@ import { Tabs } from 'expo-router';
 import React from 'react';
 
 import { HapticTab } from '@/components/haptic-tab';
-import { useColorScheme } from '@/hooks/use-color-scheme';
-import { ThemeColors } from '@/theme/theme';
+import { Colors } from '@/theme/theme';
 
 export const unstable_settings = {
   anchor: 'index',
 };
 
 export default function TabLayout() {
-  const colorScheme = useColorScheme() ?? 'light';
-
   return (
-
     <Tabs
       screenOptions={{
-        tabBarActiveTintColor: ThemeColors[colorScheme].tint,
-        tabBarInactiveTintColor: ThemeColors[colorScheme].tabIconDefault,
+        headerShown: false,
+        tabBarActiveTintColor: Colors.textPrimary,
+        tabBarInactiveTintColor: Colors.textSecondary,
         tabBarButton: HapticTab,
+        tabBarStyle: {
+          backgroundColor: Colors.background,
+          borderTopColor: Colors.border,
+        },
+        sceneStyle: { backgroundColor: Colors.background },
       }}>
       <Tabs.Screen
         name="index"

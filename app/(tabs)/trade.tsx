@@ -1,114 +1,82 @@
+import { useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import MarketHeader from '@/components/marketHeader';
+import OpenOrders from '@/components/openOrders';
+import OrderBook from '@/components/orderBook';
+import OrderForm from '@/components/orderForm';
+
+import { findMarket } from '@/data/markets';
+import { MockOrder } from '@/data/mockOrders';
 import { Colors } from '@/theme/theme';
-import { StyleSheet, Text, View } from 'react-native';
 
-const asks = [
-  { price: '105,250', quantity: '1.25' },
-  { price: '105,240', quantity: '0.82' },
-  { price: '105,230', quantity: '2.10' },
-];
+export default function TradeScreen() {
+  const { symbol } = useLocalSearchParams<{ symbol?: string }>();
 
-const bids = [
-  { price: '105,220', quantity: '1.42' },
-  { price: '105,210', quantity: '0.63' },
-  { price: '105,200', quantity: '3.21' },
-];
+  const [orders, setOrders] = useState<MockOrder[]>([]);
 
-export default function OrderBook() {
+  // Trade is a tab, so it can be opened with no params at all — fall back to
+  // the default market instead of rendering an empty screen.
+  const market = findMarket(symbol);
+
+  const handleOrderCreated = (order: MockOrder) => {
+    setOrders((currentOrders) => [order, ...currentOrders]);
+  };
+
+  const handleCancelOrder = (id: string) => {
+    setOrders((currentOrders) =>
+      currentOrders.filter((order) => order.id !== id)
+    );
+  };
+
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Order Book</Text>
+    <SafeAreaView style={styles.safeArea} edges={['top']}>
+      <KeyboardAvoidingView
+        style={styles.flex}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        <ScrollView
+          style={styles.flex}
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          <MarketHeader market={market} />
 
-      {/* Header */}
-      <View style={styles.header}>
-        <Text style={styles.headerText}>Price</Text>
-        <Text style={styles.headerText}>Quantity</Text>
-      </View>
+          <OrderBook />
 
-      {/* Asks */}
-      <View>
-        {asks.map((order) => (
-          <View style={styles.row} key={order.price}>
-            <Text style={styles.askPrice}>{order.price}</Text>
+          <OrderForm
+            symbol={market.symbol}
+            onOrderCreated={handleOrderCreated}
+          />
 
-            <Text style={styles.quantity}>
-              {order.quantity}
-            </Text>
-          </View>
-        ))}
-      </View>
-
-      {/* Spread */}
-      <View style={styles.spread}>
-        <Text style={styles.spreadText}>Spread</Text>
-      </View>
-
-      {/* Bids */}
-      <View>
-        {bids.map((order) => (
-          <View style={styles.row} key={order.price}>
-            <Text style={styles.bidPrice}>{order.price}</Text>
-
-            <Text style={styles.quantity}>
-              {order.quantity}
-            </Text>
-          </View>
-        ))}
-      </View>
-    </View>
+          <OpenOrders orders={orders} onCancel={handleCancelOrder} />
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    marginTop: 20,
+  safeArea: {
+    flex: 1,
+    backgroundColor: Colors.background,
   },
 
-  title: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: Colors.textPrimary,
-    marginBottom: 12,
+  flex: {
+    flex: 1,
   },
 
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginBottom: 8,
-  },
-
-  headerText: {
-    fontSize: 13,
-    color: Colors.textSecondary,
-  },
-
-  row: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingVertical: 6,
-  },
-
-  askPrice: {
-    color: Colors.negative,
-  },
-
-  bidPrice: {
-    color: Colors.positive,
-  },
-
-  quantity: {
-    color: Colors.textPrimary,
-  },
-
-  spread: {
-    alignItems: 'center',
-    paddingVertical: 10,
-    borderTopWidth: 1,
-    borderBottomWidth: 1,
-    borderColor: Colors.border,
-  },
-
-  spreadText: {
-    color: Colors.textTertiary,
-    fontSize: 12,
+  content: {
+    paddingHorizontal: 16,
+    paddingTop: 8,
+    paddingBottom: 40,
   },
 });

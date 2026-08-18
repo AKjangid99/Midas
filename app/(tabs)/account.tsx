@@ -2,16 +2,13 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { Colors } from '@/theme/theme';
 // import { useAuth } from '@/contexts/auth';
-import { useColorScheme } from '@/hooks/use-color-scheme';
 
 export default function AccountScreen() {
-    const colorScheme = useColorScheme() ?? 'light';
-    const theme = Colors[colorScheme];
     // const { session, signOut } = useAuth();
 
     return (
         <View style={styles.container}>
-            <Text style={[styles.title, { color: theme.text }]}>Account</Text>
+            <Text style={styles.title}>Account</Text>
             {/* {session ? <Text style={[styles.email, { color: theme.icon }]}>{session}</Text> : null} */}
 
             {/* <Pressable
@@ -33,11 +30,13 @@ const styles = StyleSheet.create({
         justifyContent: 'center',
         alignItems: 'center',
         gap: 12,
+        backgroundColor: Colors.background,
     },
 
     title: {
         fontSize: 32,
         fontWeight: '700',
+        color: Colors.textPrimary,
     },
 
     email: {

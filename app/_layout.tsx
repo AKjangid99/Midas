@@ -1,11 +1,25 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
+import { DarkTheme, ThemeProvider } from '@react-navigation/native';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { StyleSheet } from 'react-native';
 import 'react-native-reanimated';
 
 // import { AuthProvider, useAuth } from '@/contexts/auth';
-import { useColorScheme } from '@/hooks/use-color-scheme';
+import { Colors } from '@/theme/theme';
+
+// The trading palette is dark-only, so pin the navigation chrome to dark too.
+// Otherwise the white nav background shows through behind white text.
+const NavTheme = {
+  ...DarkTheme,
+  colors: {
+    ...DarkTheme.colors,
+    background: Colors.background,
+    card: Colors.background,
+    border: Colors.border,
+    text: Colors.textPrimary,
+    primary: Colors.accent,
+  },
+};
 
 export const unstable_settings = {
   anchor: '(tabs)',
@@ -37,17 +51,15 @@ export const unstable_settings = {
 // }
 
 export default function RootLayout() {
-  const colorScheme = useColorScheme();
-
   return (
     // <AuthProvider>
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
+    <ThemeProvider value={NavTheme}>
       {/* <RootNavigator /> */}
-      <Stack>
+      <Stack screenOptions={{ contentStyle: { backgroundColor: Colors.background } }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         {/* <Stack.Screen name="modal" options={{ presentation: 'modal', title: 'Modal' }} /> */}
       </Stack>
-      <StatusBar style="auto" />
+      <StatusBar style="light" />
     </ThemeProvider>
     // </AuthProvider>
   );
