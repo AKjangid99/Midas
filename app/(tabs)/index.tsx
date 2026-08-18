@@ -1,98 +1,206 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+import { router } from 'expo-router';
+import { useState } from 'react';
+import {
+    FlatList,
+    Pressable,
+    StyleSheet,
+    Text,
+    View,
+} from 'react-native';
 
-import { HelloWave } from '@/components/hello-wave';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Link } from 'expo-router';
+import MarketRow from '@/components/market_rows';
+import { Colors } from '@/theme/theme';
 
-export default function HomeScreen() {
-  return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <Link href="/modal">
-          <Link.Trigger>
-            <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-          </Link.Trigger>
-          <Link.Preview />
-          <Link.Menu>
-            <Link.MenuAction title="Action" icon="cube" onPress={() => alert('Action pressed')} />
-            <Link.MenuAction
-              title="Share"
-              icon="square.and.arrow.up"
-              onPress={() => alert('Share pressed')}
+export type Market = {
+    symbol: string;
+    name: string;
+    price: string;
+    change: string;
+    favorite: boolean;
+    type: 'perp' | 'spot';
+};
+
+const initialMarkets: Market[] = [
+    {
+        symbol: 'BTC-PERP',
+        name: 'Bitcoin',
+        price: '$105,230',
+        change: '+1.24%',
+        favorite: true,
+        type: 'perp',
+    },
+    {
+        symbol: 'ETH-PERP',
+        name: 'Ethereum',
+        price: '$4,210',
+        change: '-0.32%',
+        favorite: false,
+        type: 'perp',
+    },
+    {
+        symbol: 'SOL-PERP',
+        name: 'Solana',
+        price: '$182',
+        change: '+2.18%',
+        favorite: true,
+        type: 'perp',
+    },
+    {
+        symbol: 'BTC',
+        name: 'Bitcoin',
+        price: '$105,230',
+        change: '+1.24%',
+        favorite: false,
+        type: 'spot',
+    },
+];
+
+export default function MarketScreen() {
+    const [filter, setFilter] = useState<
+        'all' | 'favorites' | 'perps'
+    >('all');
+
+    const [markets, setMarkets] = useState<Market[]>(initialMarkets);
+
+    const toggleFavorite = (symbol: string) => {
+        setMarkets((currentMarkets) =>
+            currentMarkets.map((market) =>
+                market.symbol === symbol
+                    ? {
+                        ...market,
+                        favorite: !market.favorite,
+                    }
+                    : market
+            )
+        );
+    };
+
+    const openMarket = (symbol: string) => {
+        router.push({
+            pathname: '/trade',
+            params: {
+                symbol,
+            },
+        });
+    };
+
+    const filteredMarkets = markets.filter((market) => {
+        if (filter === 'favorites') {
+            return market.favorite;
+        }
+
+        if (filter === 'perps') {
+            return market.type === 'perp';
+        }
+
+        return true;
+    });
+
+    return (
+        <View style={styles.container}>
+            {/* Header */}
+            <View style={styles.header}>
+                <Text style={styles.title}>Markets</Text>
+            </View>
+
+            {/* Filters */}
+            <View style={styles.filters}>
+                <Pressable onPress={() => setFilter('all')}>
+                    <Text
+                        style={
+                            filter === 'all'
+                                ? styles.activeFilter
+                                : styles.filter
+                        }
+                    >
+                        All
+                    </Text>
+                </Pressable>
+
+                <Pressable onPress={() => setFilter('favorites')}>
+                    <Text
+                        style={
+                            filter === 'favorites'
+                                ? styles.activeFilter
+                                : styles.filter
+                        }
+                    >
+                        Favorites
+                    </Text>
+                </Pressable>
+
+                <Pressable onPress={() => setFilter('perps')}>
+                    <Text
+                        style={
+                            filter === 'perps'
+                                ? styles.activeFilter
+                                : styles.filter
+                        }
+                    >
+                        Perps
+                    </Text>
+                </Pressable>
+            </View>
+
+
+            <Text style={styles.sectionTitle}>Markets</Text>
+
+            {/* Market List */}
+            <FlatList
+                data={filteredMarkets}
+                keyExtractor={(market) => market.symbol}
+                renderItem={({ item }) => (
+                    <MarketRow
+                        market={item}
+                        onToggleFavorite={toggleFavorite}
+                        onPress={openMarket}
+                    />
+                )}
             />
-            <Link.Menu title="More" icon="ellipsis">
-              <Link.MenuAction
-                title="Delete"
-                icon="trash"
-                destructive
-                onPress={() => alert('Delete pressed')}
-              />
-            </Link.Menu>
-          </Link.Menu>
-        </Link>
-
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
-  );
+        </View>
+    );
 }
 
 const styles = StyleSheet.create({
-  titleContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
-  },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
-  },
+    container: {
+        flex: 1,
+        paddingHorizontal: 16,
+        paddingTop: 20,
+    },
+
+    header: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+    },
+
+    title: {
+        color: Colors.textPrimary,
+        fontSize: 30,
+        fontWeight: '700',
+    },
+
+    filters: {
+        flexDirection: 'row',
+        gap: 24,
+        marginTop: 24,
+    },
+
+    activeFilter: {
+        color: Colors.textPrimary,
+        fontSize: 16,
+        fontWeight: '700',
+    },
+
+    filter: {
+        fontSize: 16,
+        color: '#888',
+    },
+
+    sectionTitle: {
+        marginTop: 28,
+        marginBottom: 8,
+        fontSize: 18,
+        fontWeight: '600',
+    },
 });

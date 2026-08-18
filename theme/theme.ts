@@ -1,14 +1,27 @@
-/**
- * Below are the colors that are used in the app. The colors are defined in the light and dark mode.
- * There are many other ways to style your app. For example, [Nativewind](https://www.nativewind.dev/), [Tamagui](https://tamagui.dev/), [unistyles](https://reactnativeunistyles.vercel.app), etc.
- */
-
 import { Platform } from 'react-native';
 
 const tintColorLight = '#0a7ea4';
 const tintColorDark = '#fff';
 
+// Flat dark palette — used by the markets/trade screens
 export const Colors = {
+  background: '#000000',
+  surface: '#111114',
+  surfaceElevated: '#1C1C1F',
+  border: '#26262B',
+
+  textPrimary: '#FFFFFF',
+  textSecondary: '#8E8E93',
+  textTertiary: '#5B5B5F',
+
+  accent: '#3B82F6',
+  positive: '#22C55E',
+  negative: '#EF4444',
+  star: '#FACC15',
+} as const;
+
+// Expo default light/dark theme — used by ThemedText/ThemedView/useThemeColor
+export const ThemeColors = {
   light: {
     text: '#11181C',
     background: '#fff',
@@ -25,17 +38,13 @@ export const Colors = {
     tabIconDefault: '#9BA1A6',
     tabIconSelected: tintColorDark,
   },
-};
+} as const;
 
 export const Fonts = Platform.select({
   ios: {
-    /** iOS `UIFontDescriptorSystemDesignDefault` */
     sans: 'system-ui',
-    /** iOS `UIFontDescriptorSystemDesignSerif` */
     serif: 'ui-serif',
-    /** iOS `UIFontDescriptorSystemDesignRounded` */
     rounded: 'ui-rounded',
-    /** iOS `UIFontDescriptorSystemDesignMonospaced` */
     mono: 'ui-monospace',
   },
   default: {
