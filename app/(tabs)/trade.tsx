@@ -1,17 +1,10 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import {
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  StyleSheet,
-} from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import MarketHeader from '@/components/marketHeader';
-import OpenOrders from '@/components/openOrders';
-import OrderBook from '@/components/orderBook';
 import OrderForm from '@/components/orderForm';
+import PriceChart from '@/components/priceChart';
 
 import { findMarket } from '@/data/markets';
 import { MockOrder } from '@/data/mockOrders';
@@ -20,7 +13,10 @@ import { Colors } from '@/theme/theme';
 export default function TradeScreen() {
   const { symbol } = useLocalSearchParams<{ symbol?: string }>();
 
-  const [orders, setOrders] = useState<MockOrder[]>([]);
+  // Orders are kept for the session even though the chart screen no longer
+  // lists them — the sheet still needs somewhere to hand them off.
+  const [, setOrders] = useState<MockOrder[]>([]);
+  const [formVisible, setFormVisible] = useState(false);
 
   // Trade is a tab, so it can be opened with no params at all — fall back to
   // the default market instead of rendering an empty screen.
@@ -30,36 +26,32 @@ export default function TradeScreen() {
     setOrders((currentOrders) => [order, ...currentOrders]);
   };
 
-  const handleCancelOrder = (id: string) => {
-    setOrders((currentOrders) =>
-      currentOrders.filter((order) => order.id !== id)
-    );
-  };
-
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
-        <ScrollView
-          style={styles.flex}
-          contentContainerStyle={styles.content}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
+      {/* The chart owns the screen — everything else floats over or under it */}
+      <View style={styles.chart}>
+        <PriceChart market={market} />
+      </View>
+
+      <View style={styles.actions}>
+        <Pressable
+          style={({ pressed }) => [
+            styles.tradeButton,
+            pressed && styles.tradeButtonPressed,
+          ]}
+          onPress={() => setFormVisible(true)}
+          accessibilityRole="button"
         >
-          <MarketHeader market={market} />
+          <Text style={styles.tradeButtonText}>Trade</Text>
+        </Pressable>
+      </View>
 
-          <OrderBook />
-
-          <OrderForm
-            symbol={market.symbol}
-            onOrderCreated={handleOrderCreated}
-          />
-
-          <OpenOrders orders={orders} onCancel={handleCancelOrder} />
-        </ScrollView>
-      </KeyboardAvoidingView>
+      <OrderForm
+        symbol={market.symbol}
+        visible={formVisible}
+        onClose={() => setFormVisible(false)}
+        onOrderCreated={handleOrderCreated}
+      />
     </SafeAreaView>
   );
 }
@@ -70,13 +62,35 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.background,
   },
 
-  flex: {
+  chart: {
     flex: 1,
+    paddingLeft: 16,
+    paddingRight: 12,
+    paddingTop: 12,
   },
 
-  content: {
+  actions: {
     paddingHorizontal: 16,
-    paddingTop: 8,
-    paddingBottom: 40,
+    paddingTop: 10,
+    paddingBottom: 8,
+  },
+
+  tradeButton: {
+    paddingVertical: 16,
+    alignItems: 'center',
+    borderRadius: 999,
+    backgroundColor: Colors.accent,
+  },
+
+  tradeButtonPressed: {
+    opacity: 0.85,
+    transform: [{ scale: 0.99 }],
+  },
+
+  tradeButtonText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: '700',
+    letterSpacing: 0.3,
   },
 });

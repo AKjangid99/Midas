@@ -18,6 +18,12 @@ export const Colors = {
   positive: '#22C55E',
   negative: '#EF4444',
   star: '#FACC15',
+
+  // Candlestick palette — cooler than the UI green so the chart reads as its
+  // own surface rather than another accent.
+  chartUp: '#26C6A0',
+  chartDown: '#EF5350',
+  chartGrid: '#1A1A1E',
 } as const;
 
 // Expo default light/dark theme — used by ThemedText/ThemedView/useThemeColor
