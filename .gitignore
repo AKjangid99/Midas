@@ -41,3 +41,11 @@ app-example
 # generated native folders
 /ios
 /android
+.claude/
+.commit_history/
+AGENTS.md
+CLAUDE.md
+LOG.md
+log.md
+claude.md
+agent.md
