@@ -1,4 +1,3 @@
-import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useMemo } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -27,8 +26,7 @@ export default function MarketRow({
     const isPositive = change >= 0;
     const accent = isPositive ? Colors.positive : Colors.negative;
 
-    // Same deterministic series the chart uses, so the row preview and the
-    // trade screen tell the same story.
+
     const spark = useMemo(
         () =>
             buildCandles(
@@ -48,9 +46,7 @@ export default function MarketRow({
         onToggleFavorite(market.symbol);
     };
 
-    // The star and the row body are siblings, not nested Pressables: on web
-    // each Pressable with a button role renders a <button>, and nesting those
-    // is invalid HTML.
+
     return (
         <View style={styles.container}>
             <Pressable
@@ -59,7 +55,6 @@ export default function MarketRow({
                 accessibilityRole="button"
                 accessibilityLabel={`Trade ${market.symbol}`}
             >
-                {/* Token monogram, tinted per asset */}
                 <View
                     style={[styles.avatar, { backgroundColor: `${tokenColor(market.base)}22` }]}
                 >
@@ -68,7 +63,7 @@ export default function MarketRow({
                     </Text>
                 </View>
 
-                {/* Market information */}
+
                 <View style={styles.marketInfo}>
                     <View style={styles.symbolRow}>
                         <Text style={styles.symbol} numberOfLines={1}>
@@ -117,7 +112,7 @@ export default function MarketRow({
             </Pressable>
 
             {/* Favorite */}
-            <Pressable
+            {/* <Pressable
                 style={styles.starContainer}
                 hitSlop={10}
                 onPress={handleFavorite}
@@ -125,13 +120,13 @@ export default function MarketRow({
                 accessibilityLabel={
                     market.favorite ? 'Remove from favorites' : 'Add to favorites'
                 }
-            >
-                <Ionicons
+            > */}
+            {/* <Ionicons
                     name={market.favorite ? 'star' : 'star-outline'}
                     size={15}
                     color={market.favorite ? Colors.star : Colors.textTertiary}
-                />
-            </Pressable>
+                /> */}
+            {/* </Pressable> */}
         </View>
     );
 }
