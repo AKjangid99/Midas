@@ -10,7 +10,6 @@ function usd(value: number) {
     })}`;
 }
 
-/** One asset held in the account, with its USD valuation at mark. */
 export default function BalanceRow({ balance }: { balance: MockBalance }) {
     return (
         <View style={styles.row}>
