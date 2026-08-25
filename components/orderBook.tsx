@@ -7,7 +7,6 @@ type Level = {
     quantity: number;
 };
 
-// Asks are listed best-price-last so the book reads outward from the spread.
 const asks: Level[] = [
     { price: 105270, quantity: 0.44 },
     { price: 105260, quantity: 1.97 },
@@ -27,8 +26,6 @@ const bids: Level[] = [
 const maxQuantity = Math.max(
     ...[...asks, ...bids].map((level) => level.quantity)
 );
-
-// Best ask is the last row of the asks list, best bid the first row of the bids.
 const spread = asks[asks.length - 1].price - bids[0].price;
 const spreadPercent = (spread / bids[0].price) * 100;
 
@@ -40,7 +37,6 @@ function BookRow({ level, side }: { level: Level; side: 'ask' | 'bid' }) {
 
     return (
         <View style={styles.row}>
-            {/* Depth bar sits behind the numbers */}
             <View
                 style={[
                     styles.depthBar,
