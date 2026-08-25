@@ -116,7 +116,6 @@ export default function MarketScreen() {
         router.push({ pathname: '/trade', params: { symbol } });
     }, []);
 
-    // Tapping the active sort flips its direction, like a table header.
     const chooseSort = (key: SortKey) => {
         if (key === sort) {
             setDescending((current) => !current);
@@ -127,7 +126,6 @@ export default function MarketScreen() {
         setDescending(key !== 'name');
     };
 
-    // No backend yet — the pull gesture just re-seats the list.
     const refresh = () => {
         setRefreshing(true);
         setTimeout(() => setRefreshing(false), 700);
@@ -176,18 +174,19 @@ export default function MarketScreen() {
 
     return (
         <SafeAreaView style={styles.container} edges={['top']}>
-            <View style={styles.header}>
-                <View>
+
+            <View >
+                {/* <View>
                     <Text style={styles.title}>Markets</Text>
-                    {/* <Text style={styles.subtitle}>
+                    <Text style={styles.subtitle}>
                         {visibleMarkets.length} of {markets.length} listed
-                    </Text> */}
+                    </Text>
                 </View>
 
                 <View style={styles.live}>
                     <View style={styles.liveDot} />
                     <Text style={styles.liveText}>LIVE</Text>
-                </View>
+                </View> */}
             </View>
 
             {/* Board summary */}
