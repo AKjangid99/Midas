@@ -13,13 +13,9 @@ import { Colors } from '@/theme/theme';
 export default function TradeScreen() {
   const { symbol } = useLocalSearchParams<{ symbol?: string }>();
 
-  // Orders are kept for the session even though the chart screen no longer
-  // lists them — the sheet still needs somewhere to hand them off.
   const [, setOrders] = useState<MockOrder[]>([]);
   const [formVisible, setFormVisible] = useState(false);
 
-  // Trade is a tab, so it can be opened with no params at all — fall back to
-  // the default market instead of rendering an empty screen.
   const market = findMarket(symbol);
 
   const handleOrderCreated = (order: MockOrder) => {
@@ -28,7 +24,6 @@ export default function TradeScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
-      {/* The chart owns the screen — everything else floats over or under it */}
       <View style={styles.chart}>
         <PriceChart market={market} />
       </View>
