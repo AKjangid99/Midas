@@ -108,8 +108,7 @@ export default function OrderForm({
         });
     }, [visible, sheetHeight, restOffset, translateY]);
 
-    // Drag handle: follows the finger between fully expanded (0) and the
-    // bottom of the screen, then snaps to the nearest stop or dismisses.
+
     const panGesture = Gesture.Pan()
         .onStart(() => {
             dragStart.value = translateY.value;
@@ -155,7 +154,6 @@ export default function OrderForm({
             return;
         }
 
-        // Price validation — only limit orders carry a price
         let limitPrice: number | undefined;
 
         if (orderType === 'limit') {
@@ -173,7 +171,6 @@ export default function OrderForm({
         }
 
         onOrderCreated({
-            // Date.now() alone collides on rapid taps within the same millisecond.
             id: `order-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
             symbol,
             side,
@@ -186,7 +183,6 @@ export default function OrderForm({
         setPrice('');
         setQuantity('');
 
-        // A placed order lands in Open Orders behind the sheet — get out of the way.
         onClose();
     };
 
@@ -204,7 +200,6 @@ export default function OrderForm({
             onRequestClose={handleDismiss}
         >
             <GestureHandlerRootView style={styles.root}>
-                {/* Dimmed area above the sheet — tapping it closes the form */}
                 <Animated.View style={[styles.backdrop, backdropStyle]}>
                     <Pressable style={styles.flex} onPress={handleDismiss} />
                 </Animated.View>
@@ -213,8 +208,6 @@ export default function OrderForm({
                     style={[styles.sheet, { height: sheetHeight }, sheetStyle]}
                 >
                     <GestureDetector gesture={panGesture}>
-                        {/* Only the handle and title drag, so the form below
-                            still scrolls normally. */}
                         <View style={styles.dragArea}>
                             <View style={styles.grabber} />
 
@@ -240,106 +233,83 @@ export default function OrderForm({
                         showsVerticalScrollIndicator={false}
                         automaticallyAdjustKeyboardInsets
                     >
-                            {/* Buy / Sell segmented control */}
-                            <View style={styles.segment}>
-                                <Pressable
+                        <View style={styles.segment}>
+                            <Pressable
+                                style={[
+                                    styles.segmentItem,
+                                    isBuy && styles.segmentItemActiveBuy,
+                                ]}
+                                onPress={() => {
+                                    setSide('buy');
+                                    setError('');
+                                }}
+                            >
+                                <Text
                                     style={[
-                                        styles.segmentItem,
-                                        isBuy && styles.segmentItemActiveBuy,
+                                        styles.segmentText,
+                                        isBuy && styles.segmentTextActive,
                                     ]}
-                                    onPress={() => {
-                                        setSide('buy');
-                                        setError('');
-                                    }}
                                 >
-                                    <Text
-                                        style={[
-                                            styles.segmentText,
-                                            isBuy && styles.segmentTextActive,
-                                        ]}
-                                    >
-                                        Buy / Long
-                                    </Text>
-                                </Pressable>
+                                    Buy / Long
+                                </Text>
+                            </Pressable>
 
-                                <Pressable
+                            <Pressable
+                                style={[
+                                    styles.segmentItem,
+                                    !isBuy && styles.segmentItemActiveSell,
+                                ]}
+                                onPress={() => {
+                                    setSide('sell');
+                                    setError('');
+                                }}
+                            >
+                                <Text
                                     style={[
-                                        styles.segmentItem,
-                                        !isBuy && styles.segmentItemActiveSell,
+                                        styles.segmentText,
+                                        !isBuy && styles.segmentTextActive,
                                     ]}
-                                    onPress={() => {
-                                        setSide('sell');
-                                        setError('');
-                                    }}
                                 >
-                                    <Text
-                                        style={[
-                                            styles.segmentText,
-                                            !isBuy && styles.segmentTextActive,
-                                        ]}
+                                    Sell / Short
+                                </Text>
+                            </Pressable>
+                        </View>
+
+                        {/* Limit / Market */}
+                        <View style={styles.orderTypes}>
+                            {(['limit', 'market'] as OrderType[]).map((type) => {
+                                const active = orderType === type;
+
+                                return (
+                                    <Pressable
+                                        key={type}
+                                        style={[styles.tab, active && styles.tabActive]}
+                                        onPress={() => {
+                                            setOrderType(type);
+                                            setError('');
+                                        }}
                                     >
-                                        Sell / Short
-                                    </Text>
-                                </Pressable>
-                            </View>
-
-                            {/* Limit / Market */}
-                            <View style={styles.orderTypes}>
-                                {(['limit', 'market'] as OrderType[]).map((type) => {
-                                    const active = orderType === type;
-
-                                    return (
-                                        <Pressable
-                                            key={type}
-                                            style={[styles.tab, active && styles.tabActive]}
-                                            onPress={() => {
-                                                setOrderType(type);
-                                                setError('');
-                                            }}
+                                        <Text
+                                            style={
+                                                active ? styles.activeText : styles.inactiveText
+                                            }
                                         >
-                                            <Text
-                                                style={
-                                                    active ? styles.activeText : styles.inactiveText
-                                                }
-                                            >
-                                                {type === 'limit' ? 'Limit' : 'Market'}
-                                            </Text>
-                                        </Pressable>
-                                    );
-                                })}
-                            </View>
+                                            {type === 'limit' ? 'Limit' : 'Market'}
+                                        </Text>
+                                    </Pressable>
+                                );
+                            })}
+                        </View>
 
-                            {/* Price — limit orders only */}
-                            {orderType === 'limit' && (
-                                <View style={styles.inputContainer}>
-                                    <Text style={styles.label}>Price</Text>
-
-                                    <View style={styles.inputWrapper}>
-                                        <TextInput
-                                            value={price}
-                                            onChangeText={(value) => {
-                                                setPrice(value);
-                                                setError('');
-                                            }}
-                                            placeholder="0.00"
-                                            placeholderTextColor={Colors.textTertiary}
-                                            keyboardType="decimal-pad"
-                                            style={styles.input}
-                                        />
-                                        <Text style={styles.inputSuffix}>USD</Text>
-                                    </View>
-                                </View>
-                            )}
-
-                            {/* Quantity */}
+                        {orderType === 'limit' && (
                             <View style={styles.inputContainer}>
-                                <Text style={styles.label}>Quantity</Text>
+                                <Text style={styles.label}>Price</Text>
 
                                 <View style={styles.inputWrapper}>
                                     <TextInput
-                                        value={quantity}
+                                        value={price}
                                         onChangeText={(value) => {
-                                            setQuantity(value);
+                                            setPrice(value);
                                             setError('');
                                         }}
                                         placeholder="0.00"
@@ -347,53 +317,74 @@ export default function OrderForm({
                                         keyboardType="decimal-pad"
                                         style={styles.input}
                                     />
-                                    <Text style={styles.inputSuffix}>
-                                        {symbol.replace('-PERP', '')}
-                                    </Text>
-                                </View>
-
-                                <View style={styles.presets}>
-                                    {SIZE_PRESETS.map((preset) => (
-                                        <Pressable
-                                            key={preset}
-                                            style={styles.preset}
-                                            onPress={() => {
-                                                setQuantity(String(preset));
-                                                setError('');
-                                            }}
-                                        >
-                                            <Text style={styles.presetText}>{preset}</Text>
-                                        </Pressable>
-                                    ))}
+                                    <Text style={styles.inputSuffix}>USD</Text>
                                 </View>
                             </View>
+                        )}
 
-                            {/* Order value summary */}
-                            <View style={styles.summary}>
-                                <Text style={styles.summaryLabel}>Order Value</Text>
-                                <Text style={styles.summaryValue}>
-                                    {orderValue !== undefined
-                                        ? `$${orderValue.toLocaleString('en-US', {
-                                            maximumFractionDigits: 2,
-                                        })}`
-                                        : '—'}
+                        {/* Quantity */}
+                        <View style={styles.inputContainer}>
+                            <Text style={styles.label}>Quantity</Text>
+
+                            <View style={styles.inputWrapper}>
+                                <TextInput
+                                    value={quantity}
+                                    onChangeText={(value) => {
+                                        setQuantity(value);
+                                        setError('');
+                                    }}
+                                    placeholder="0.00"
+                                    placeholderTextColor={Colors.textTertiary}
+                                    keyboardType="decimal-pad"
+                                    style={styles.input}
+                                />
+                                <Text style={styles.inputSuffix}>
+                                    {symbol.replace('-PERP', '')}
                                 </Text>
                             </View>
 
-                            {error !== '' && <Text style={styles.error}>{error}</Text>}
+                            <View style={styles.presets}>
+                                {SIZE_PRESETS.map((preset) => (
+                                    <Pressable
+                                        key={preset}
+                                        style={styles.preset}
+                                        onPress={() => {
+                                            setQuantity(String(preset));
+                                            setError('');
+                                        }}
+                                    >
+                                        <Text style={styles.presetText}>{preset}</Text>
+                                    </Pressable>
+                                ))}
+                            </View>
+                        </View>
 
-                            <Pressable
-                                style={({ pressed }) => [
-                                    styles.placeOrderButton,
-                                    { backgroundColor: accent, opacity: pressed ? 0.85 : 1 },
-                                ]}
-                                onPress={handlePlaceOrder}
-                                accessibilityRole="button"
-                            >
-                                <Text style={styles.placeOrderText}>
-                                    {isBuy ? 'Buy' : 'Sell'} {symbol}
-                                </Text>
-                            </Pressable>
+                        {/* Order value summary */}
+                        <View style={styles.summary}>
+                            <Text style={styles.summaryLabel}>Order Value</Text>
+                            <Text style={styles.summaryValue}>
+                                {orderValue !== undefined
+                                    ? `$${orderValue.toLocaleString('en-US', {
+                                        maximumFractionDigits: 2,
+                                    })}`
+                                    : '—'}
+                            </Text>
+                        </View>
+
+                        {error !== '' && <Text style={styles.error}>{error}</Text>}
+
+                        <Pressable
+                            style={({ pressed }) => [
+                                styles.placeOrderButton,
+                                { backgroundColor: accent, opacity: pressed ? 0.85 : 1 },
+                            ]}
+                            onPress={handlePlaceOrder}
+                            accessibilityRole="button"
+                        >
+                            <Text style={styles.placeOrderText}>
+                                {isBuy ? 'Buy' : 'Sell'} {symbol}
+                            </Text>
+                        </Pressable>
                     </Animated.ScrollView>
                 </Animated.View>
             </GestureHandlerRootView>
