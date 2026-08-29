@@ -1,0 +1,122 @@
+import {
+    forwardRef,
+    useCallback,
+    useEffect,
+    useImperativeHandle,
+    useMemo,
+    useRef,
+    useState,
+} from 'react';
+import { StyleSheet, View } from 'react-native';
+import { WebView, WebViewMessageEvent } from 'react-native-webview';
+
+import { Candle } from '@/data/mockCandles';
+import { Colors } from '@/theme/theme';
+
+import { buildChartHtml } from './chartHtml';
+import { ChartHandle, ChartHostProps, toChartCandles } from './types';
+
+const ChartHost = forwardRef<ChartHandle, ChartHostProps>(function ChartHost(
+    { candles, onCrosshair, onRange },
+    ref
+) {
+    const webViewRef = useRef<WebView>(null);
+    const [ready, setReady] = useState(false);
+
+    const html = useMemo(() => buildChartHtml(), []);
+
+    useEffect(() => {
+        if (!ready) return;
+
+        const payload = JSON.stringify(toChartCandles(candles));
+        webViewRef.current?.injectJavaScript(
+            `window.__chart.setData(${payload}); true;`
+        );
+    }, [candles, ready]);
+
+    useImperativeHandle(
+        ref,
+        () => ({
+            fitContent: () => {
+                webViewRef.current?.injectJavaScript(
+                    'window.__chart.fitContent(); true;'
+                );
+            },
+        }),
+        []
+    );
+
+    const handleMessage = useCallback(
+        (event: WebViewMessageEvent) => {
+            let message: {
+                type?: string;
+                candle?: Candle | null;
+                bars?: number;
+                moved?: boolean;
+            };
+
+            try {
+                message = JSON.parse(event.nativeEvent.data);
+            } catch {
+                return;
+            }
+
+            if (message.type === 'ready') {
+                setReady(true);
+                return;
+            }
+
+            if (message.type === 'crosshair') {
+                const candle = message.candle;
+                onCrosshair?.(
+                    candle ? { ...candle, time: candle.time * 1000 } : null
+                );
+                return;
+            }
+
+            if (message.type === 'range') {
+                onRange?.({
+                    bars: message.bars ?? 0,
+                    moved: message.moved ?? false,
+                });
+            }
+        },
+        [onCrosshair, onRange]
+    );
+
+    return (
+        <View style={styles.container}>
+            <WebView
+                ref={webViewRef}
+                source={{ html }}
+                originWhitelist={['*']}
+                onMessage={handleMessage}
+                style={styles.webView}
+                containerStyle={styles.webView}
+                javaScriptEnabled
+                scrollEnabled={false}
+                bounces={false}
+                overScrollMode="never"
+                setSupportMultipleWindows={false}
+                androidLayerType="hardware"
+                textInteractionEnabled={false}
+                automaticallyAdjustContentInsets={false}
+            />
+        </View>
+    );
+});
+
+const styles = StyleSheet.create({
+    container: {
+        flex: 1,
+        overflow: 'hidden',
+        backgroundColor: Colors.background,
+    },
+
+    webView: {
+        flex: 1,
+        backgroundColor: Colors.background,
+    },
+});
+
+export default ChartHost;
