@@ -10,14 +10,14 @@ import {
 import { StyleSheet, View } from 'react-native';
 import { WebView, WebViewMessageEvent } from 'react-native-webview';
 
-import { Candle } from '@/data/mockCandles';
+import { Candle } from '@/lib/types';
 import { Colors } from '@/theme/theme';
 
 import { buildChartHtml } from './chartHtml';
 import { ChartHandle, ChartHostProps, toChartCandles } from './types';
 
 const ChartHost = forwardRef<ChartHandle, ChartHostProps>(function ChartHost(
-    { candles, onCrosshair, onRange },
+    { candles, live, onCrosshair, onRange },
     ref
 ) {
     const webViewRef = useRef<WebView>(null);
@@ -33,6 +33,15 @@ const ChartHost = forwardRef<ChartHandle, ChartHostProps>(function ChartHost(
             `window.__chart.setData(${payload}); true;`
         );
     }, [candles, ready]);
+
+    useEffect(() => {
+        if (!ready || !live) return;
+
+        const [point] = toChartCandles([live]);
+        webViewRef.current?.injectJavaScript(
+            `window.__chart.update(${JSON.stringify(point)}); true;`
+        );
+    }, [live, ready]);
 
     useImperativeHandle(
         ref,
@@ -89,7 +98,6 @@ const ChartHost = forwardRef<ChartHandle, ChartHostProps>(function ChartHost(
             <WebView
                 ref={webViewRef}
                 source={{ html }}
-                originWhitelist={['*']}
                 onMessage={handleMessage}
                 style={styles.webView}
                 containerStyle={styles.webView}

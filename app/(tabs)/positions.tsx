@@ -1,20 +1,14 @@
-import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import FillRow from '@/components/fillRow';
 import OpenOrders from '@/components/openOrders';
 import PositionCard from '@/components/positionCard';
 
-import { ACCOUNT_BALANCE } from '@/data/mockAccount';
-import { MOCK_ORDERS, MockOrder } from '@/data/mockOrders';
-import {
-  MOCK_FILLS,
-  MOCK_POSITIONS,
-  MockPosition,
-  positionNotional,
-  positionPnl,
-} from '@/data/mockPositions';
+import { usePortfolio, usePortfolioPolling } from '@/contexts/portfolio';
+import { usd } from '@/lib/format';
+import { Order, Position } from '@/lib/types';
 import { Colors } from '@/theme/theme';
 
 type Tab = 'positions' | 'orders' | 'fills';
@@ -25,27 +19,10 @@ const TABS: { key: Tab; label: string }[] = [
   { key: 'fills', label: 'Fills' },
 ];
 
-function usd(value: number, digits = 2) {
-  return `$${value.toLocaleString('en-US', {
-    minimumFractionDigits: digits,
-    maximumFractionDigits: digits,
-  })}`;
-}
-
-function Summary({ positions }: { positions: MockPosition[] }) {
-  const { pnl, margin, notional } = useMemo(() => {
-    return positions.reduce(
-      (totals, position) => ({
-        pnl: totals.pnl + positionPnl(position),
-        margin: totals.margin + position.margin,
-        notional: totals.notional + positionNotional(position),
-      }),
-      { pnl: 0, margin: 0, notional: 0 }
-    );
-  }, [positions]);
-
-  const equity = ACCOUNT_BALANCE + pnl;
-  const inProfit = pnl >= 0;
+function Summary() {
+  const { summary } = usePortfolio();
+  const { equity, unrealised, marginUsed, notional, freeMargin } = summary;
+  const inProfit = unrealised >= 0;
 
   return (
     <View style={styles.summary}>
@@ -59,13 +36,13 @@ function Summary({ positions }: { positions: MockPosition[] }) {
         ]}
       >
         {inProfit ? '+' : '-'}
-        {usd(Math.abs(pnl))} unrealised
+        {usd(Math.abs(unrealised))} unrealised
       </Text>
 
       <View style={styles.summaryRow}>
         <View style={styles.summaryStat}>
           <Text style={styles.statLabel}>Margin Used</Text>
-          <Text style={styles.statValue}>{usd(margin, 0)}</Text>
+          <Text style={styles.statValue}>{usd(marginUsed, 0)}</Text>
         </View>
 
         <View style={styles.summaryStat}>
@@ -75,7 +52,7 @@ function Summary({ positions }: { positions: MockPosition[] }) {
 
         <View style={styles.summaryStat}>
           <Text style={styles.statLabel}>Free Margin</Text>
-          <Text style={styles.statValue}>{usd(equity - margin, 0)}</Text>
+          <Text style={styles.statValue}>{usd(freeMargin, 0)}</Text>
         </View>
       </View>
     </View>
@@ -91,23 +68,26 @@ function Empty({ title, hint }: { title: string; hint: string }) {
   );
 }
 
+function showError(title: string, error: unknown) {
+  Alert.alert(title, error instanceof Error ? error.message : 'Something went wrong.');
+}
+
 export default function PositionsScreen() {
+  usePortfolioPolling();
+
+  const { positions, orders, fills, closePosition, cancelOrder } = usePortfolio();
   const [tab, setTab] = useState<Tab>('positions');
-  const [positions, setPositions] = useState<MockPosition[]>(MOCK_POSITIONS);
-  const [orders, setOrders] = useState<MockOrder[]>(MOCK_ORDERS);
 
-  const closePosition = (id: string) => {
-    setPositions((current) => current.filter((position) => position.id !== id));
-  };
+  const handleClose = (position: Position) =>
+    closePosition(position).catch((e) => showError('Could not close position', e));
 
-  const cancelOrder = (id: string) => {
-    setOrders((current) => current.filter((order) => order.id !== id));
-  };
+  const handleCancel = (order: Order) =>
+    cancelOrder(order).catch((e) => showError('Could not cancel order', e));
 
   const counts: Record<Tab, number> = {
     positions: positions.length,
     orders: orders.length,
-    fills: MOCK_FILLS.length,
+    fills: fills.length,
   };
 
   return (
@@ -118,7 +98,7 @@ export default function PositionsScreen() {
       >
         <Text style={styles.title}>Portfolio</Text>
 
-        <Summary positions={positions} />
+        <Summary />
 
         {/* Tabs */}
         <View style={styles.tabBar}>
@@ -154,23 +134,25 @@ export default function PositionsScreen() {
               <PositionCard
                 key={position.id}
                 position={position}
-                onClose={closePosition}
+                onClose={handleClose}
               />
             ))
           ))}
 
         {tab === 'orders' && (
-          <OpenOrders orders={orders} onCancel={cancelOrder} />
+          <OpenOrders orders={orders} onCancel={handleCancel} />
         )}
 
+        {/* TODO: there is no fills endpoint, so this only lists fills from
+            orders placed in this session. */}
         {tab === 'fills' &&
-          (MOCK_FILLS.length === 0 ? (
+          (fills.length === 0 ? (
             <Empty
               title="No fills yet"
-              hint="Executed trades will be listed here."
+              hint="Trades you execute this session will be listed here."
             />
           ) : (
-            MOCK_FILLS.map((fill) => <FillRow key={fill.id} fill={fill} />)
+            fills.map((fill) => <FillRow key={fill.id} fill={fill} />)
           ))}
       </ScrollView>
     </SafeAreaView>

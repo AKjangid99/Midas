@@ -30,7 +30,7 @@ import { ChartHandle, ChartHostProps, toChartCandles } from './types';
 
 
 const ChartHost = forwardRef<ChartHandle, ChartHostProps>(function ChartHost(
-    { candles, onCrosshair, onRange },
+    { candles, live, onCrosshair, onRange },
     ref
 ) {
     const containerRef = useRef<HTMLDivElement | null>(null);
@@ -148,6 +148,25 @@ const ChartHost = forwardRef<ChartHandle, ChartHostProps>(function ChartHost(
 
         resetView();
     }, [candles, resetView]);
+
+    useEffect(() => {
+        const candleSeries = candleSeriesRef.current;
+        const volumeSeries = volumeSeriesRef.current;
+        if (!candleSeries || !volumeSeries || !live) return;
+
+        const [point] = toChartCandles([live]);
+        const time = point.time as UTCTimestamp;
+
+        candleSeries.update({ ...point, time });
+        volumeSeries.update({
+            time,
+            value: point.volume,
+            color:
+                point.close >= point.open
+                    ? `${CHART_THEME.up}55`
+                    : `${CHART_THEME.down}55`,
+        });
+    }, [live]);
 
     useImperativeHandle(ref, () => ({ fitContent: resetView }), [resetView]);
 

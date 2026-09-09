@@ -1,4 +1,4 @@
-import { Candle } from '@/data/mockCandles';
+import { Candle } from '@/lib/types';
 
 export type ChartCandle = Omit<Candle, 'time'> & { time: number };
 
@@ -9,6 +9,9 @@ export type ChartRange = {
 
 export type ChartHostProps = {
     candles: Candle[];
+
+    /** The newest candle, updated in place without resetting pan/zoom. */
+    live?: Candle | null;
 
     onCrosshair?: (candle: Candle | null) => void;
 

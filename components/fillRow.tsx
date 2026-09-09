@@ -1,10 +1,10 @@
 import { StyleSheet, Text, View } from 'react-native';
 
-import { MockFill } from '@/data/mockPositions';
+import { Fill } from '@/lib/types';
 import { Colors } from '@/theme/theme';
 
 type FillRowProps = {
-    fill: MockFill;
+    fill: Fill;
 };
 
 function formatTime(timestamp: string) {
@@ -52,11 +52,7 @@ export default function FillRow({ fill }: FillRowProps) {
                 </View>
 
                 <Text style={styles.meta}>
-                    {formatTime(fill.timestamp)} · Fee $
-                    {fill.fee.toLocaleString('en-US', {
-                        minimumFractionDigits: 2,
-                        maximumFractionDigits: 2,
-                    })}
+                    {formatTime(fill.timestamp)}
                 </Text>
             </View>
 

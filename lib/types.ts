@@ -1,0 +1,76 @@
+export type Timeframe = '1H' | '4H' | '1D';
+
+export const TIMEFRAMES: Timeframe[] = ['1H', '4H', '1D'];
+
+// The backend has no 1w interval, so there is no 1W pill.
+export const INTERVALS: Record<Timeframe, { api: string; ms: number }> = {
+    '1H': { api: '1h', ms: 60 * 60 * 1000 },
+    '4H': { api: '4h', ms: 4 * 60 * 60 * 1000 },
+    '1D': { api: '1d', ms: 24 * 60 * 60 * 1000 },
+};
+
+export type Candle = {
+    /** Bucket start, epoch ms. */
+    time: number;
+    open: number;
+    high: number;
+    low: number;
+    close: number;
+    volume: number;
+};
+
+/** Backend symbols are "BTC_USDC"; `symbol` is the unique key. */
+export type Market = {
+    symbol: string;
+    base: string;
+    quote: string;
+    price: number;
+    /** Price 24h ago, so the change can be recomputed on every live trade. */
+    open: number;
+    high: number;
+    low: number;
+    /** Approximate 24h quote volume, summed from hourly candles. */
+    volume: number;
+    /** Last 24 hourly closes. */
+    sparkline: number[];
+    favorite: boolean;
+};
+
+export type Position = {
+    /** The backend has no position id, so this is `${symbol}:${side}`. */
+    id: string;
+    symbol: string;
+    side: 'long' | 'short';
+    size: number;
+    entryPrice: number;
+    markPrice: number;
+    liquidationPrice: number;
+    margin: number;
+    unrealisedPnl: number;
+};
+
+export type Order = {
+    id: string;
+    symbol: string;
+    side: 'buy' | 'sell';
+    orderType: 'limit' | 'market';
+    price?: number;
+    quantity: number;
+    status: 'open' | 'partiallyFilled' | 'filled' | 'cancelled';
+};
+
+export type Fill = {
+    id: string;
+    symbol: string;
+    side: 'buy' | 'sell';
+    price: number;
+    quantity: number;
+    role: 'taker';
+    /** ISO timestamp. */
+    timestamp: string;
+};
+
+export type Balance = {
+    available: number;
+    locked: number;
+};

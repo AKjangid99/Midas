@@ -1,43 +1,15 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
-import { useMemo } from 'react';
+import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import BalanceRow from '@/components/balanceRow';
+import DepositModal from '@/components/depositModal';
 
-import {
-  ACCOUNT_BALANCE,
-  MOCK_BALANCES,
-  MOCK_PROFILE,
-  MOCK_STATS,
-  MOCK_TRANSFERS,
-  MockTransfer,
-  balanceValue,
-  shortAddress,
-} from '@/data/mockAccount';
-import { MOCK_POSITIONS, positionPnl } from '@/data/mockPositions';
+import { useAuth } from '@/contexts/auth';
+import { usePortfolio, usePortfolioPolling } from '@/contexts/portfolio';
+import { usd } from '@/lib/format';
 import { Colors } from '@/theme/theme';
-// import { useAuth } from '@/contexts/auth';
-
-function usd(value: number, digits = 2) {
-  return `$${value.toLocaleString('en-US', {
-    minimumFractionDigits: digits,
-    maximumFractionDigits: digits,
-  })}`;
-}
-
-function compactUsd(value: number) {
-  if (Math.abs(value) >= 1_000_000) return `$${(value / 1_000_000).toFixed(2)}M`;
-  if (Math.abs(value) >= 1_000) return `$${(value / 1_000).toFixed(1)}K`;
-  return usd(value);
-}
-
-function shortDate(timestamp: string) {
-  return new Date(timestamp).toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-  });
-}
 
 function Card({
   title,
@@ -61,63 +33,11 @@ function Card({
   );
 }
 
-function Stat({
-  label,
-  value,
-  tone,
-}: {
-  label: string;
-  value: string;
-  tone?: 'positive' | 'negative';
-}) {
+function Stat({ label, value }: { label: string; value: string }) {
   return (
     <View style={styles.stat}>
       <Text style={styles.statLabel}>{label}</Text>
-      <Text
-        style={[
-          styles.statValue,
-          tone === 'positive' && styles.positive,
-          tone === 'negative' && styles.negative,
-        ]}
-      >
-        {value}
-      </Text>
-    </View>
-  );
-}
-
-function TransferRow({ transfer }: { transfer: MockTransfer }) {
-  const incoming = transfer.type === 'deposit';
-
-  return (
-    <View style={styles.transfer}>
-      <View style={styles.transferIcon}>
-        <MaterialIcons
-          name={incoming ? 'south-west' : 'north-east'}
-          size={16}
-          color={incoming ? Colors.positive : Colors.textSecondary}
-        />
-      </View>
-
-      <View style={styles.transferBody}>
-        <Text style={styles.transferTitle}>
-          {incoming ? 'Deposit' : 'Withdraw'} · {transfer.asset}
-        </Text>
-        <Text style={styles.transferMeta}>
-          {shortDate(transfer.timestamp)} ·{' '}
-          {transfer.status === 'pending' ? 'Pending' : 'Completed'}
-        </Text>
-      </View>
-
-      <Text
-        style={[
-          styles.transferAmount,
-          incoming ? styles.positive : styles.negative,
-        ]}
-      >
-        {incoming ? '+' : '-'}
-        {transfer.amount.toLocaleString('en-US', { maximumFractionDigits: 4 })}
-      </Text>
+      <Text style={styles.statValue}>{value}</Text>
     </View>
   );
 }
@@ -125,11 +45,9 @@ function TransferRow({ transfer }: { transfer: MockTransfer }) {
 function SettingRow({
   icon,
   label,
-  hint,
 }: {
   icon: React.ComponentProps<typeof MaterialIcons>['name'];
   label: string;
-  hint?: string;
 }) {
   return (
     <Pressable
@@ -138,7 +56,6 @@ function SettingRow({
     >
       <MaterialIcons name={icon} size={18} color={Colors.textSecondary} />
       <Text style={styles.settingLabel}>{label}</Text>
-      {hint ? <Text style={styles.settingHint}>{hint}</Text> : null}
       <MaterialIcons
         name="chevron-right"
         size={20}
@@ -148,29 +65,20 @@ function SettingRow({
   );
 }
 
+// TODO: the API has no wallet address, fee tier, per-asset balances, transfer
+// history, 30-day stats, withdraw or internal transfer, so those parts of this
+// screen are left out rather than faked.
 export default function AccountScreen() {
-  // const { session, signOut } = useAuth();
+  usePortfolioPolling();
 
-  const { unrealised, marginUsed } = useMemo(
-    () =>
-      MOCK_POSITIONS.reduce(
-        (totals, position) => ({
-          unrealised: totals.unrealised + positionPnl(position),
-          marginUsed: totals.marginUsed + position.margin,
-        }),
-        { unrealised: 0, marginUsed: 0 }
-      ),
-    []
-  );
+  const { session, signOut } = useAuth();
+  const { balance, positions, summary, deposit } = usePortfolio();
+  const [depositVisible, setDepositVisible] = useState(false);
 
-  const holdings = useMemo(
-    () => MOCK_BALANCES.reduce((sum, balance) => sum + balanceValue(balance), 0),
-    []
-  );
+  const username = session?.user.username ?? '';
+  const { equity, unrealised, marginUsed, freeMargin } = summary;
 
-  const equity = holdings + unrealised;
-  const freeMargin = ACCOUNT_BALANCE + unrealised - marginUsed;
-  const marginRatio = Math.min(marginUsed / (ACCOUNT_BALANCE + unrealised), 1);
+  const marginRatio = equity > 0 ? Math.min(marginUsed / equity, 1) : 0;
   const inProfit = unrealised >= 0;
 
   return (
@@ -183,19 +91,12 @@ export default function AccountScreen() {
         <View style={styles.header}>
           <View style={styles.avatar}>
             <Text style={styles.avatarText}>
-              {MOCK_PROFILE.username.slice(0, 2).toUpperCase()}
+              {username.slice(0, 2).toUpperCase()}
             </Text>
           </View>
 
           <View style={styles.headerBody}>
-            <Text style={styles.username}>{MOCK_PROFILE.username}</Text>
-            <Text style={styles.address}>
-              {shortAddress(MOCK_PROFILE.address)}
-            </Text>
-          </View>
-
-          <View style={styles.tier}>
-            <Text style={styles.tierText}>{MOCK_PROFILE.tier}</Text>
+            <Text style={styles.username}>{username}</Text>
           </View>
         </View>
 
@@ -217,6 +118,7 @@ export default function AccountScreen() {
           <View style={styles.actions}>
             <Pressable
               accessibilityRole="button"
+              onPress={() => setDepositVisible(true)}
               style={({ pressed }) => [
                 styles.action,
                 styles.actionPrimary,
@@ -229,30 +131,6 @@ export default function AccountScreen() {
                 color={Colors.textPrimary}
               />
               <Text style={styles.actionText}>Deposit</Text>
-            </Pressable>
-
-            <Pressable
-              accessibilityRole="button"
-              style={({ pressed }) => [styles.action, pressed && styles.pressed]}
-            >
-              <MaterialIcons
-                name="arrow-outward"
-                size={16}
-                color={Colors.textPrimary}
-              />
-              <Text style={styles.actionText}>Withdraw</Text>
-            </Pressable>
-
-            <Pressable
-              accessibilityRole="button"
-              style={({ pressed }) => [styles.action, pressed && styles.pressed]}
-            >
-              <MaterialIcons
-                name="swap-vert"
-                size={16}
-                color={Colors.textPrimary}
-              />
-              <Text style={styles.actionText}>Transfer</Text>
             </Pressable>
           </View>
         </View>
@@ -276,74 +154,28 @@ export default function AccountScreen() {
           <View style={styles.statRow}>
             <Stat label="Margin Used" value={usd(marginUsed, 0)} />
             <Stat label="Free Margin" value={usd(freeMargin, 0)} />
-            <Stat
-              label="Open Positions"
-              value={String(MOCK_POSITIONS.length)}
-            />
+            <Stat label="Open Positions" value={String(positions.length)} />
           </View>
         </Card>
 
         {/* Balances */}
-        <Card title="Balances" action={usd(holdings)}>
-          {MOCK_BALANCES.map((balance, index) => (
-            <View
-              key={balance.asset}
-              style={index > 0 ? styles.divider : undefined}
-            >
-              <BalanceRow balance={balance} />
-            </View>
-          ))}
-        </Card>
-
-        {/* Trading stats */}
-        <Card title="Last 30 Days">
-          <View style={styles.statRow}>
-            <Stat label="Volume" value={compactUsd(MOCK_STATS.volume30d)} />
-            <Stat label="Fees Paid" value={usd(MOCK_STATS.fees30d)} />
-            <Stat label="Trades" value={String(MOCK_STATS.trades30d)} />
-          </View>
-
-          <View style={[styles.statRow, styles.statRowSpaced]}>
-            <Stat
-              label="Realised PnL"
-              value={usd(MOCK_STATS.realisedPnl)}
-              tone={MOCK_STATS.realisedPnl >= 0 ? 'positive' : 'negative'}
-            />
-            <Stat
-              label="Funding"
-              value={usd(MOCK_STATS.fundingAllTime)}
-              tone={MOCK_STATS.fundingAllTime >= 0 ? 'positive' : 'negative'}
-            />
-            <Stat
-              label="Fees"
-              value={`${(MOCK_PROFILE.makerFee * 100).toFixed(3)}% / ${(
-                MOCK_PROFILE.takerFee * 100
-              ).toFixed(3)}%`}
-            />
-          </View>
-        </Card>
-
-        {/* Transfers */}
-        <Card title="Recent Transfers" action="View all">
-          {MOCK_TRANSFERS.map((transfer, index) => (
-            <View
-              key={transfer.id}
-              style={index > 0 ? styles.divider : undefined}
-            >
-              <TransferRow transfer={transfer} />
-            </View>
-          ))}
+        <Card title="Balances" action={usd(balance.available + balance.locked)}>
+          <BalanceRow
+            balance={{
+              asset: 'USDC',
+              name: 'USD Coin',
+              amount: balance.available + balance.locked,
+              price: 1,
+              collateral: true,
+            }}
+          />
         </Card>
 
         {/* Settings */}
         <Card title="Settings">
-          <SettingRow
-            icon="tune"
-            label="Trading Preferences"
-            hint="Cross · 10x"
-          />
+          <SettingRow icon="tune" label="Trading Preferences" />
           <SettingRow icon="notifications-none" label="Notifications" />
-          <SettingRow icon="lock-outline" label="Security" hint="2FA on" />
+          <SettingRow icon="lock-outline" label="Security" />
           <SettingRow icon="vpn-key" label="API Keys" />
           <SettingRow icon="help-outline" label="Support" />
         </Card>
@@ -351,15 +183,17 @@ export default function AccountScreen() {
         <Pressable
           accessibilityRole="button"
           style={({ pressed }) => [styles.signOut, pressed && styles.pressed]}
-          // onPress={signOut}
+          onPress={signOut}
         >
           <Text style={styles.signOutText}>Sign out</Text>
         </Pressable>
-
-        <Text style={styles.footer}>
-          {MOCK_PROFILE.email} · member since {shortDate(MOCK_PROFILE.joinedAt)}
-        </Text>
       </ScrollView>
+
+      <DepositModal
+        visible={depositVisible}
+        onClose={() => setDepositVisible(false)}
+        onDeposit={deposit}
+      />
     </SafeAreaView>
   );
 }

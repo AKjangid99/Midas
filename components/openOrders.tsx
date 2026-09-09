@@ -1,11 +1,11 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { MockOrder } from '@/data/mockOrders';
+import { Order } from '@/lib/types';
 import { Colors } from '@/theme/theme';
 
 type OpenOrdersProps = {
-    orders: MockOrder[];
-    onCancel?: (id: string) => void;
+    orders: Order[];
+    onCancel?: (order: Order) => void;
 };
 
 export default function OpenOrders({ orders, onCancel }: OpenOrdersProps) {
@@ -71,9 +71,9 @@ export default function OpenOrders({ orders, onCancel }: OpenOrdersProps) {
                                     {order.status.toUpperCase()}
                                 </Text>
 
-                                {onCancel && (
+                                {onCancel && order.price !== undefined && (
                                     <Pressable
-                                        onPress={() => onCancel(order.id)}
+                                        onPress={() => onCancel(order)}
                                         hitSlop={8}
                                         accessibilityRole="button"
                                     >

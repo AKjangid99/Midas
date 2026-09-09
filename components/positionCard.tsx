@@ -1,24 +1,14 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import {
-    MockPosition,
-    positionNotional,
-    positionPnl,
-    positionPnlPercent,
-} from '@/data/mockPositions';
+import { usd } from '@/lib/format';
+import { positionNotional, positionPnlPercent } from '@/lib/portfolio';
+import { Position } from '@/lib/types';
 import { Colors } from '@/theme/theme';
 
 type PositionCardProps = {
-    position: MockPosition;
-    onClose?: (id: string) => void;
+    position: Position;
+    onClose?: (position: Position) => void;
 };
-
-function usd(value: number, digits = 2) {
-    return `$${value.toLocaleString('en-US', {
-        minimumFractionDigits: digits,
-        maximumFractionDigits: digits,
-    })}`;
-}
 
 function Metric({ label, value }: { label: string; value: string }) {
     return (
@@ -31,7 +21,7 @@ function Metric({ label, value }: { label: string; value: string }) {
 
 export default function PositionCard({ position, onClose }: PositionCardProps) {
     const isLong = position.side === 'long';
-    const pnl = positionPnl(position);
+    const pnl = position.unrealisedPnl;
     const pnlPercent = positionPnlPercent(position);
     const inProfit = pnl >= 0;
     const sign = inProfit ? '+' : '-';
@@ -67,10 +57,6 @@ export default function PositionCard({ position, onClose }: PositionCardProps) {
                     </View>
 
                     <Text style={styles.symbol}>{position.symbol}</Text>
-
-                    <View style={styles.leveragePill}>
-                        <Text style={styles.leverageText}>{position.leverage}x</Text>
-                    </View>
                 </View>
 
                 <View style={styles.pnlBlock}>
@@ -105,10 +91,6 @@ export default function PositionCard({ position, onClose }: PositionCardProps) {
             <View style={styles.metricsRow}>
                 <Metric label="Liq. Price" value={usd(position.liquidationPrice)} />
                 <Metric label="Margin" value={usd(position.margin)} />
-                <Metric
-                    label="Funding"
-                    value={`${position.funding >= 0 ? '+' : '-'}${usd(Math.abs(position.funding))}`}
-                />
             </View>
 
             {/* Liquidation proximity */}
@@ -128,7 +110,7 @@ export default function PositionCard({ position, onClose }: PositionCardProps) {
                         styles.closeButton,
                         pressed && styles.closeButtonPressed,
                     ]}
-                    onPress={() => onClose(position.id)}
+                    onPress={() => onClose(position)}
                     accessibilityRole="button"
                     accessibilityLabel={`Close ${position.symbol} position`}
                 >
@@ -186,19 +168,6 @@ const styles = StyleSheet.create({
         fontSize: 16,
         fontWeight: '700',
         color: Colors.textPrimary,
-    },
-
-    leveragePill: {
-        paddingHorizontal: 6,
-        paddingVertical: 2,
-        borderRadius: 6,
-        backgroundColor: Colors.surfaceElevated,
-    },
-
-    leverageText: {
-        fontSize: 10,
-        fontWeight: '700',
-        color: Colors.textSecondary,
     },
 
     pnlBlock: {

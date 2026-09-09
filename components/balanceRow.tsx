@@ -1,16 +1,20 @@
 import { StyleSheet, Text, View } from 'react-native';
 
-import { MockBalance, balanceValue } from '@/data/mockAccount';
+import { usd } from '@/lib/format';
 import { Colors } from '@/theme/theme';
 
-function usd(value: number) {
-    return `$${value.toLocaleString('en-US', {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
-    })}`;
-}
+export type Holding = {
+    asset: string;
+    name: string;
 
-export default function BalanceRow({ balance }: { balance: MockBalance }) {
+    amount: number;
+    /** Mark price in USD. */
+    price: number;
+    /** Whether the asset counts toward trading collateral. */
+    collateral: boolean;
+};
+
+export default function BalanceRow({ balance }: { balance: Holding }) {
     return (
         <View style={styles.row}>
             <View style={styles.badge}>
@@ -25,7 +29,7 @@ export default function BalanceRow({ balance }: { balance: MockBalance }) {
             </View>
 
             <View style={styles.amounts}>
-                <Text style={styles.value}>{usd(balanceValue(balance))}</Text>
+                <Text style={styles.value}>{usd(balance.amount * balance.price)}</Text>
                 <Text style={styles.amount}>
                     {balance.amount.toLocaleString('en-US', {
                         maximumFractionDigits: 4,

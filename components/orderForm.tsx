@@ -23,7 +23,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { MockOrder } from '@/data/mockOrders';
+import type { NewOrder } from '@/lib/api';
 import { Colors } from '@/theme/theme';
 
 type Side = 'buy' | 'sell';
@@ -45,16 +45,19 @@ const DISMISS_VELOCITY = 900;
 
 type OrderFormProps = {
     symbol: string;
+    /** Latest market price. Market orders are sent at this price. */
+    lastPrice: number;
     visible: boolean;
     onClose: () => void;
-    onOrderCreated: (order: MockOrder) => void;
+    onSubmit: (order: NewOrder) => Promise<void>;
 };
 
 export default function OrderForm({
     symbol,
+    lastPrice,
     visible,
     onClose,
-    onOrderCreated,
+    onSubmit,
 }: OrderFormProps) {
     const insets = useSafeAreaInsets();
     const { height: windowHeight } = useWindowDimensions();
@@ -77,6 +80,7 @@ export default function OrderForm({
     const [quantity, setQuantity] = useState('');
 
     const [error, setError] = useState('');
+    const [submitting, setSubmitting] = useState(false);
 
     const isBuy = side === 'buy';
     const accent = isBuy ? Colors.positive : Colors.negative;
@@ -84,13 +88,15 @@ export default function OrderForm({
     const quantityNumber = Number(quantity);
     const priceNumber = Number(price);
 
+    // Market orders are valued at the last price.
+    const referencePrice = orderType === 'limit' ? priceNumber : lastPrice;
+
     const orderValue =
-        orderType === 'limit' &&
-            Number.isFinite(quantityNumber) &&
-            Number.isFinite(priceNumber) &&
+        Number.isFinite(quantityNumber) &&
+            Number.isFinite(referencePrice) &&
             quantity !== '' &&
-            price !== ''
-            ? quantityNumber * priceNumber
+            (orderType === 'market' || price !== '')
+            ? quantityNumber * referencePrice
             : undefined;
 
     useEffect(() => {
@@ -140,7 +146,9 @@ export default function OrderForm({
         opacity: interpolate(translateY.value, [0, sheetHeight], [1, 0], 'clamp'),
     }));
 
-    const handlePlaceOrder = () => {
+    const handlePlaceOrder = async () => {
+        if (submitting) return;
+
         setError('');
 
         // Quantity validation
@@ -154,7 +162,12 @@ export default function OrderForm({
             return;
         }
 
-        let limitPrice: number | undefined;
+        if (orderType === 'market' && !(lastPrice > 0)) {
+            setError('No market price yet. Try again in a moment.');
+            return;
+        }
+
+        let orderPrice = lastPrice;
 
         if (orderType === 'limit') {
             if (!price.trim()) {
@@ -167,23 +180,28 @@ export default function OrderForm({
                 return;
             }
 
-            limitPrice = priceNumber;
+            orderPrice = priceNumber;
         }
 
-        onOrderCreated({
-            id: `order-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-            symbol,
-            side,
-            orderType,
-            quantity: quantityNumber,
-            status: 'open',
-            ...(limitPrice !== undefined && { price: limitPrice }),
-        });
+        setSubmitting(true);
 
-        setPrice('');
-        setQuantity('');
+        try {
+            await onSubmit({
+                symbol,
+                side,
+                orderType,
+                quantity: quantityNumber,
+                price: orderPrice,
+            });
 
-        onClose();
+            setPrice('');
+            setQuantity('');
+            onClose();
+        } catch (e) {
+            setError(e instanceof Error ? e.message : 'Could not place the order.');
+        } finally {
+            setSubmitting(false);
+        }
     };
 
     const handleDismiss = () => {
@@ -339,7 +357,7 @@ export default function OrderForm({
                                     style={styles.input}
                                 />
                                 <Text style={styles.inputSuffix}>
-                                    {symbol.replace('-PERP', '')}
+                                    {symbol.split('_')[0]}
                                 </Text>
                             </View>
 
@@ -376,13 +394,14 @@ export default function OrderForm({
                         <Pressable
                             style={({ pressed }) => [
                                 styles.placeOrderButton,
-                                { backgroundColor: accent, opacity: pressed ? 0.85 : 1 },
+                                { backgroundColor: accent, opacity: pressed || submitting ? 0.6 : 1 },
                             ]}
                             onPress={handlePlaceOrder}
+                            disabled={submitting}
                             accessibilityRole="button"
                         >
                             <Text style={styles.placeOrderText}>
-                                {isBuy ? 'Buy' : 'Sell'} {symbol}
+                                {submitting ? 'Placing…' : `${isBuy ? 'Buy' : 'Sell'} ${symbol}`}
                             </Text>
                         </Pressable>
                     </Animated.ScrollView>

@@ -1,15 +1,14 @@
+import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
-import { useMemo } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import Sparkline from '@/components/sparkline';
-import { Market, parseChange, tokenColor } from '@/data/markets';
-import { buildCandles, parsePrice } from '@/data/mockCandles';
+import { formatChange, formatCompact, marketChange, tokenColor, usdPrice } from '@/lib/format';
+import { Market } from '@/lib/types';
 import { Colors } from '@/theme/theme';
 
 const SPARK_WIDTH = 54;
 const SPARK_HEIGHT = 28;
-const SPARK_POINTS = 24;
 
 type MarketRowProps = {
     market: Market;
@@ -22,21 +21,10 @@ export default function MarketRow({
     onToggleFavorite,
     onPress,
 }: MarketRowProps) {
-    const change = parseChange(market.change);
+    const change = marketChange(market);
     const isPositive = change >= 0;
     const accent = isPositive ? Colors.positive : Colors.negative;
 
-
-    const spark = useMemo(
-        () =>
-            buildCandles(
-                market.symbol,
-                '1D',
-                parsePrice(market.price),
-                SPARK_POINTS
-            ).map((candle) => candle.close),
-        [market.symbol, market.price]
-    );
 
     const handleFavorite = () => {
         if (Platform.OS !== 'web') {
@@ -68,25 +56,17 @@ export default function MarketRow({
                     <View style={styles.symbolRow}>
                         <Text style={styles.symbol} numberOfLines={1}>
                             {market.base}
-                            <Text style={styles.quote}>
-                                {market.type === 'perp' ? '-PERP' : '/USD'}
-                            </Text>
+                            <Text style={styles.quote}>/{market.quote}</Text>
                         </Text>
-
-                        {market.maxLeverage > 1 && (
-                            <View style={styles.leverageBadge}>
-                                <Text style={styles.leverageText}>{market.maxLeverage}x</Text>
-                            </View>
-                        )}
                     </View>
 
                     <Text style={styles.name} numberOfLines={1}>
-                        Vol {market.volume}
+                        Vol {formatCompact(market.volume)}
                     </Text>
                 </View>
 
                 <Sparkline
-                    values={spark}
+                    values={market.sparkline}
                     color={accent}
                     width={SPARK_WIDTH}
                     height={SPARK_HEIGHT}
@@ -95,7 +75,7 @@ export default function MarketRow({
                 {/* Price */}
                 <View style={styles.right}>
                     <Text style={styles.price} numberOfLines={1}>
-                        {market.price}
+                        {usdPrice(market.price)}
                     </Text>
 
                     <View
@@ -105,14 +85,14 @@ export default function MarketRow({
                         ]}
                     >
                         <Text style={[styles.change, { color: accent }]}>
-                            {market.change}
+                            {formatChange(change)}
                         </Text>
                     </View>
                 </View>
             </Pressable>
 
             {/* Favorite */}
-            {/* <Pressable
+            <Pressable
                 style={styles.starContainer}
                 hitSlop={10}
                 onPress={handleFavorite}
@@ -120,13 +100,13 @@ export default function MarketRow({
                 accessibilityLabel={
                     market.favorite ? 'Remove from favorites' : 'Add to favorites'
                 }
-            > */}
-            {/* <Ionicons
+            >
+                <Ionicons
                     name={market.favorite ? 'star' : 'star-outline'}
                     size={15}
                     color={market.favorite ? Colors.star : Colors.textTertiary}
-                /> */}
-            {/* </Pressable> */}
+                />
+            </Pressable>
         </View>
     );
 }
@@ -194,20 +174,6 @@ const styles = StyleSheet.create({
         fontSize: 11,
         fontWeight: '600',
         color: Colors.textTertiary,
-    },
-
-    leverageBadge: {
-        paddingHorizontal: 5,
-        paddingVertical: 1,
-        borderRadius: 4,
-        backgroundColor: Colors.surfaceElevated,
-    },
-
-    leverageText: {
-        fontSize: 9,
-        fontWeight: '800',
-        letterSpacing: 0.3,
-        color: Colors.textSecondary,
     },
 
     name: {

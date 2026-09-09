@@ -40,19 +40,33 @@ function setData(candles) {
 
     candleSeries.setData(candles);
 
-    volumeSeries.setData(candles.map(function (candle) {
-        return {
-            time: candle.time,
-            value: candle.volume,
-            // Volume bars are tinted by the candle they belong to, at low
-            // opacity so they stay behind the price action.
-            color: candle.close >= candle.open
-                ? '${CHART_THEME.up}55'
-                : '${CHART_THEME.down}55',
-        };
-    }));
+    volumeSeries.setData(candles.map(volumeBar));
 
     fitContent();
+}
+
+// Volume bars are tinted by the candle they belong to, at low opacity so they
+// stay behind the price action.
+function volumeBar(candle) {
+    return {
+        time: candle.time,
+        value: candle.volume,
+        color: candle.close >= candle.open
+            ? '${CHART_THEME.up}55'
+            : '${CHART_THEME.down}55',
+    };
+}
+
+// Live tick: replace the newest candle (or append a new one) without touching
+// the visible range, so the user's pan/zoom survives.
+function update(candle) {
+    const last = series[series.length - 1];
+
+    if (last && last.time === candle.time) series[series.length - 1] = candle;
+    else series.push(candle);
+
+    candleSeries.update(candle);
+    volumeSeries.update(volumeBar(candle));
 }
 
 // The series is deliberately deep so there is somewhere to pan back to, so the
@@ -136,7 +150,7 @@ export function buildChartHtml(): string {
 
   ${CHART_BOOTSTRAP}
 
-  window.__chart = { setData: setData, fitContent: fitContent };
+  window.__chart = { setData: setData, update: update, fitContent: fitContent };
 })();
 </script>
 </body>

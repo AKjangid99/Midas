@@ -1,40 +1,18 @@
 import * as Haptics from 'expo-haptics';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
 import ChartHost from '@/components/chart/chartHost';
 import { ChartHandle, ChartRange } from '@/components/chart/types';
-import {
-    buildCandles,
-    Candle,
-    parsePrice,
-    Timeframe,
-    TIMEFRAMES,
-} from '@/data/mockCandles';
-import { Market } from '@/data/markets';
+import { useCandles } from '@/hooks/use-candles';
+import { formatChange, formatCompact, formatPrice, marketChange, priceDecimals, usdPrice } from '@/lib/format';
+import { Candle, Market, Timeframe, TIMEFRAMES } from '@/lib/types';
 import { Colors } from '@/theme/theme';
-
-// Deep history so there is somewhere to pan back to.
-const HISTORY = 600;
 
 type PriceChartProps = {
     market: Market;
 };
-
-function decimalsFor(value: number) {
-    if (value >= 1000) return 0;
-    if (value >= 10) return 2;
-    if (value >= 1) return 3;
-    return 5;
-}
-
-function formatPrice(value: number, decimals = decimalsFor(value)) {
-    return value.toLocaleString('en-US', {
-        minimumFractionDigits: decimals,
-        maximumFractionDigits: decimals,
-    });
-}
 
 function formatVolume(value: number) {
     if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(2)}M`;
@@ -60,14 +38,11 @@ export default function PriceChart({ market }: PriceChartProps) {
 
     const chartRef = useRef<ChartHandle>(null);
 
-    const isPositive = market.change.startsWith('+');
-    const lastPrice = parsePrice(market.price);
-    const priceDecimals = decimalsFor(lastPrice);
+    const change = marketChange(market);
+    const isPositive = change >= 0;
+    const decimals = priceDecimals(market.price);
 
-    const candles = useMemo(
-        () => buildCandles(market.symbol, timeframe, lastPrice, HISTORY),
-        [market.symbol, timeframe, lastPrice]
-    );
+    const { candles, live } = useCandles(market.symbol, timeframe);
 
     const handleCrosshair = useCallback((candle: Candle | null) => {
         // The chart only reports a change of candle, so every call is a step.
@@ -81,6 +56,7 @@ export default function PriceChart({ market }: PriceChartProps) {
                 <ChartHost
                     ref={chartRef}
                     candles={candles}
+                    live={live}
                     onCrosshair={handleCrosshair}
                     onRange={setRange}
                 />
@@ -108,7 +84,7 @@ export default function PriceChart({ market }: PriceChartProps) {
                                                     : styles.down,
                                             ]}
                                         >
-                                            {formatPrice(value, priceDecimals)}
+                                            {formatPrice(value, decimals)}
                                         </Text>
                                     </View>
                                 ))}
@@ -127,21 +103,21 @@ export default function PriceChart({ market }: PriceChartProps) {
                     ) : (
                         <>
                             <View style={styles.identity}>
-                                <Text style={styles.name}>{market.name}</Text>
+                                <Text style={styles.name}>{market.base}</Text>
                                 <Text style={styles.pair}>{market.symbol}</Text>
                             </View>
 
                             <View style={styles.priceRow}>
-                                <Text style={styles.price}>{market.price}</Text>
+                                <Text style={styles.price}>{usdPrice(market.price)}</Text>
                                 <Text
                                     style={[styles.change, isPositive ? styles.up : styles.down]}
                                 >
-                                    {market.change}
+                                    {formatChange(change)}
                                 </Text>
                             </View>
 
                             <Text style={styles.subLabel}>
-                                {timeframe} · {range.bars} bars · Vol {market.volume}
+                                {timeframe} · {range.bars} bars · Vol {formatCompact(market.volume)}
                             </Text>
                         </>
                     )}
