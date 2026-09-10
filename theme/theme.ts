@@ -1,68 +1,89 @@
-import { Platform } from 'react-native';
+import type { TextStyle } from 'react-native';
 
-const tintColorLight = '#0a7ea4';
-const tintColorDark = '#fff';
-
-// Flat dark palette — used by the markets/trade screens
+// Graphite dark palette with a champagne accent. Up/down are muted sage and
+// clay so the numbers read as information rather than alarms.
 export const Colors = {
-  background: '#000000',
-  surface: '#111114',
-  surfaceElevated: '#1C1C1F',
-  border: '#26262B',
+  background: '#0B0C0F',
+  surface: '#121419',
+  surfaceElevated: '#171A20',
+  surface3: '#1F232A',
+  border: 'rgba(255,255,255,0.06)',
+  borderStrong: 'rgba(255,255,255,0.10)',
 
-  textPrimary: '#FFFFFF',
-  textSecondary: '#8E8E93',
-  textTertiary: '#5B5B5F',
+  textPrimary: '#ECEAE4',
+  textSecondary: '#9A9890',
+  textTertiary: '#5F5E59',
 
-  accent: '#3B82F6',
-  positive: '#22C55E',
-  negative: '#EF4444',
-  star: '#FACC15',
+  accent: '#C9B68C',
+  accentSoft: 'rgba(201,182,140,0.12)',
+  accentLine: 'rgba(201,182,140,0.28)',
+  onAccent: '#16130C',
 
-  // Candlestick palette — cooler than the UI green so the chart reads as its
-  // own surface rather than another accent.
-  chartUp: '#26C6A0',
-  chartDown: '#EF5350',
-  chartGrid: '#1A1A1E',
+  positive: '#5DAA88',
+  negative: '#D26B6B',
+  positiveSoft: 'rgba(93,170,136,0.12)',
+  negativeSoft: 'rgba(210,107,107,0.12)',
+
+  // Solid Long/Short fills — deeper than the text colours so white text holds.
+  buttonLong: '#3A8266',
+  buttonShort: '#A65454',
+  onButton: '#F4F6F3',
+
+  star: '#C9B68C',
+  overlay: 'rgba(5,6,8,0.62)',
+
+  chartUp: '#5DAA88',
+  chartDown: '#D26B6B',
+  chartGrid: 'rgba(255,255,255,0.04)',
 } as const;
 
-// Expo default light/dark theme — used by ThemedText/ThemedView/useThemeColor
-export const ThemeColors = {
-  light: {
-    text: '#11181C',
-    background: '#fff',
-    tint: tintColorLight,
-    icon: '#687076',
-    tabIconDefault: '#687076',
-    tabIconSelected: tintColorLight,
-  },
-  dark: {
-    text: '#ECEDEE',
-    background: '#151718',
-    tint: tintColorDark,
-    icon: '#9BA1A6',
-    tabIconDefault: '#9BA1A6',
-    tabIconSelected: tintColorDark,
-  },
+// Font family names as registered with expo-font in app/_layout.tsx.
+export const FontFamily = {
+  regular: 'Geist_400Regular',
+  medium: 'Geist_500Medium',
+  semibold: 'Geist_600SemiBold',
+  mono: 'GeistMono_400Regular',
+  monoMedium: 'GeistMono_500Medium',
 } as const;
 
-export const Fonts = Platform.select({
-  ios: {
-    sans: 'system-ui',
-    serif: 'ui-serif',
-    rounded: 'ui-rounded',
-    mono: 'ui-monospace',
+const tabular: TextStyle['fontVariant'] = ['tabular-nums'];
+
+// Custom fonts carry their weight in the family name, so presets set the
+// family rather than fontWeight (which Android ignores for custom fonts).
+export const Type = {
+  display: { fontFamily: FontFamily.medium, fontSize: 40, letterSpacing: -1.6, fontVariant: tabular },
+  displaySm: { fontFamily: FontFamily.medium, fontSize: 34, letterSpacing: -1.2, fontVariant: tabular },
+  h1: { fontFamily: FontFamily.medium, fontSize: 28, letterSpacing: -0.8 },
+  title: { fontFamily: FontFamily.medium, fontSize: 17, letterSpacing: -0.3 },
+  bodyLg: { fontFamily: FontFamily.medium, fontSize: 15, letterSpacing: -0.15, fontVariant: tabular },
+  body: { fontFamily: FontFamily.regular, fontSize: 14, fontVariant: tabular },
+  bodyMedium: { fontFamily: FontFamily.medium, fontSize: 14, fontVariant: tabular },
+  small: { fontFamily: FontFamily.regular, fontSize: 12, fontVariant: tabular },
+  smallMedium: { fontFamily: FontFamily.medium, fontSize: 12, fontVariant: tabular },
+  caption: { fontFamily: FontFamily.medium, fontSize: 11 },
+  label: {
+    fontFamily: FontFamily.monoMedium,
+    fontSize: 10,
+    letterSpacing: 0.9,
+    textTransform: 'uppercase',
   },
-  default: {
-    sans: 'normal',
-    serif: 'serif',
-    rounded: 'normal',
-    mono: 'monospace',
-  },
-  web: {
-    sans: "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif",
-    serif: "Georgia, 'Times New Roman', serif",
-    rounded: "'SF Pro Rounded', 'Hiragino Maru Gothic ProN', Meiryo, 'MS PGothic', sans-serif",
-    mono: "SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace",
-  },
-});
+  mono: { fontFamily: FontFamily.mono, fontSize: 12, fontVariant: tabular },
+} satisfies Record<string, TextStyle>;
+
+export const Radius = {
+  sm: 8,
+  md: 12,
+  lg: 16,
+  xl: 22,
+  full: 999,
+} as const;
+
+export const Space = {
+  xs: 4,
+  sm: 8,
+  md: 12,
+  lg: 16,
+  xl: 20,
+  xxl: 24,
+  xxxl: 32,
+} as const;

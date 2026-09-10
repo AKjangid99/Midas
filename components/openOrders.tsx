@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Order } from '@/lib/types';
-import { Colors } from '@/theme/theme';
+import { Colors, FontFamily } from '@/theme/theme';
 
 type OpenOrdersProps = {
     orders: Order[];
@@ -102,8 +102,8 @@ const styles = StyleSheet.create({
     },
 
     title: {
+        fontFamily: FontFamily.semibold,
         fontSize: 16,
-        fontWeight: '700',
         color: Colors.textPrimary,
     },
 
@@ -118,8 +118,8 @@ const styles = StyleSheet.create({
 
     countText: {
         color: Colors.textSecondary,
+        fontFamily: FontFamily.semibold,
         fontSize: 12,
-        fontWeight: '700',
     },
 
     emptyState: {
@@ -133,13 +133,14 @@ const styles = StyleSheet.create({
 
     empty: {
         color: Colors.textSecondary,
+        fontFamily: FontFamily.semibold,
         fontSize: 14,
-        fontWeight: '600',
     },
 
     emptyHint: {
         marginTop: 4,
         color: Colors.textTertiary,
+        fontFamily: FontFamily.regular,
         fontSize: 12,
     },
 
@@ -171,16 +172,16 @@ const styles = StyleSheet.create({
     },
 
     buyPill: {
-        backgroundColor: 'rgba(34, 197, 94, 0.15)',
+        backgroundColor: Colors.positiveSoft,
     },
 
     sellPill: {
-        backgroundColor: 'rgba(239, 68, 68, 0.15)',
+        backgroundColor: Colors.negativeSoft,
     },
 
     sideText: {
+        fontFamily: FontFamily.semibold,
         fontSize: 10,
-        fontWeight: '800',
         letterSpacing: 0.5,
     },
 
@@ -194,12 +195,13 @@ const styles = StyleSheet.create({
 
     symbol: {
         color: Colors.textPrimary,
+        fontFamily: FontFamily.semibold,
         fontSize: 15,
-        fontWeight: '600',
     },
 
     details: {
         marginTop: 6,
+        fontFamily: FontFamily.regular,
         fontSize: 12,
         color: Colors.textSecondary,
     },
@@ -210,14 +212,15 @@ const styles = StyleSheet.create({
 
     quantity: {
         color: Colors.textPrimary,
+        fontFamily: FontFamily.semibold,
         fontSize: 15,
-        fontWeight: '600',
         fontVariant: ['tabular-nums'],
     },
 
     status: {
         marginTop: 4,
         color: Colors.textTertiary,
+        fontFamily: FontFamily.regular,
         fontSize: 10,
         letterSpacing: 0.5,
     },
@@ -225,7 +228,7 @@ const styles = StyleSheet.create({
     cancel: {
         marginTop: 8,
         color: Colors.negative,
+        fontFamily: FontFamily.semibold,
         fontSize: 12,
-        fontWeight: '600',
     },
 });

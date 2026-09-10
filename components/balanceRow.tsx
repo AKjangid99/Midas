@@ -1,7 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import { usd } from '@/lib/format';
-import { Colors } from '@/theme/theme';
+import { Colors, FontFamily } from '@/theme/theme';
 
 export type Holding = {
     asset: string;
@@ -58,8 +58,8 @@ const styles = StyleSheet.create({
     },
 
     badgeText: {
+        fontFamily: FontFamily.semibold,
         fontSize: 11,
-        fontWeight: '700',
         color: Colors.textSecondary,
     },
 
@@ -69,13 +69,14 @@ const styles = StyleSheet.create({
     },
 
     asset: {
+        fontFamily: FontFamily.semibold,
         fontSize: 14,
-        fontWeight: '600',
         color: Colors.textPrimary,
     },
 
     name: {
         marginTop: 2,
+        fontFamily: FontFamily.regular,
         fontSize: 11,
         color: Colors.textTertiary,
     },
@@ -85,14 +86,15 @@ const styles = StyleSheet.create({
     },
 
     value: {
+        fontFamily: FontFamily.semibold,
         fontSize: 14,
-        fontWeight: '600',
         color: Colors.textPrimary,
         fontVariant: ['tabular-nums'],
     },
 
     amount: {
         marginTop: 2,
+        fontFamily: FontFamily.regular,
         fontSize: 11,
         color: Colors.textSecondary,
         fontVariant: ['tabular-nums'],

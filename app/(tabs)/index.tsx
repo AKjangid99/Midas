@@ -6,7 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import MarketRow from '@/components/market_rows';
 import { useMarkets } from '@/contexts/markets';
-import { Colors } from '@/theme/theme';
+import { Colors, FontFamily } from '@/theme/theme';
 
 export default function MarketScreen() {
     const { markets, loading, error, refresh, toggleFavorite } = useMarkets();
@@ -83,6 +83,7 @@ const styles = StyleSheet.create({
 
     emptyText: {
         color: Colors.textSecondary,
+        fontFamily: FontFamily.regular,
         fontSize: 13,
     },
 });

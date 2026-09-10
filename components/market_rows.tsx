@@ -3,9 +3,10 @@ import * as Haptics from 'expo-haptics';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import Sparkline from '@/components/sparkline';
-import { formatChange, formatCompact, marketChange, tokenColor, usdPrice } from '@/lib/format';
+import CoinAvatar from '@/components/ui/coinAvatar';
+import { formatChange, formatCompact, marketChange, usdPrice } from '@/lib/format';
 import { Market } from '@/lib/types';
-import { Colors } from '@/theme/theme';
+import { Colors, FontFamily } from '@/theme/theme';
 
 const SPARK_WIDTH = 54;
 const SPARK_HEIGHT = 28;
@@ -43,13 +44,7 @@ export default function MarketRow({
                 accessibilityRole="button"
                 accessibilityLabel={`Trade ${market.symbol}`}
             >
-                <View
-                    style={[styles.avatar, { backgroundColor: `${tokenColor(market.base)}22` }]}
-                >
-                    <Text style={[styles.avatarText, { color: tokenColor(market.base) }]}>
-                        {market.base.slice(0, 3)}
-                    </Text>
-                </View>
+                <CoinAvatar symbol={market.base} />
 
 
                 <View style={styles.marketInfo}>
@@ -81,7 +76,7 @@ export default function MarketRow({
                     <View
                         style={[
                             styles.changePill,
-                            { backgroundColor: isPositive ? '#22C55E1F' : '#EF44441F' },
+                            { backgroundColor: isPositive ? Colors.positiveSoft : Colors.negativeSoft },
                         ]}
                     >
                         <Text style={[styles.change, { color: accent }]}>
@@ -134,20 +129,6 @@ const styles = StyleSheet.create({
         backgroundColor: Colors.surfaceElevated,
     },
 
-    avatar: {
-        width: 34,
-        height: 34,
-        borderRadius: 17,
-        alignItems: 'center',
-        justifyContent: 'center',
-    },
-
-    avatarText: {
-        fontSize: 11,
-        fontWeight: '800',
-        letterSpacing: 0.3,
-    },
-
     starContainer: {
         position: 'absolute',
         top: 10,
@@ -165,19 +146,20 @@ const styles = StyleSheet.create({
     },
 
     symbol: {
+        fontFamily: FontFamily.semibold,
         fontSize: 15,
-        fontWeight: '700',
         color: Colors.textPrimary,
     },
 
     quote: {
+        fontFamily: FontFamily.semibold,
         fontSize: 11,
-        fontWeight: '600',
         color: Colors.textTertiary,
     },
 
     name: {
         marginTop: 3,
+        fontFamily: FontFamily.regular,
         fontSize: 11,
         color: Colors.textSecondary,
         fontVariant: ['tabular-nums'],
@@ -190,8 +172,8 @@ const styles = StyleSheet.create({
     },
 
     price: {
+        fontFamily: FontFamily.semibold,
         fontSize: 15,
-        fontWeight: '700',
         color: Colors.textPrimary,
         fontVariant: ['tabular-nums'],
     },
@@ -203,8 +185,8 @@ const styles = StyleSheet.create({
     },
 
     change: {
+        fontFamily: FontFamily.semibold,
         fontSize: 12,
-        fontWeight: '700',
         fontVariant: ['tabular-nums'],
     },
 });

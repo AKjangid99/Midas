@@ -9,7 +9,7 @@ import DepositModal from '@/components/depositModal';
 import { useAuth } from '@/contexts/auth';
 import { usePortfolio, usePortfolioPolling } from '@/contexts/portfolio';
 import { usd } from '@/lib/format';
-import { Colors } from '@/theme/theme';
+import { Colors, FontFamily } from '@/theme/theme';
 
 function Card({
   title,
@@ -65,9 +65,6 @@ function SettingRow({
   );
 }
 
-// TODO: the API has no wallet address, fee tier, per-asset balances, transfer
-// history, 30-day stats, withdraw or internal transfer, so those parts of this
-// screen are left out rather than faked.
 export default function AccountScreen() {
   usePortfolioPolling();
 
@@ -226,8 +223,8 @@ const styles = StyleSheet.create({
   },
 
   avatarText: {
+    fontFamily: FontFamily.semibold,
     fontSize: 16,
-    fontWeight: '700',
     color: Colors.textPrimary,
   },
 
@@ -237,13 +234,14 @@ const styles = StyleSheet.create({
   },
 
   username: {
+    fontFamily: FontFamily.semibold,
     fontSize: 20,
-    fontWeight: '700',
     color: Colors.textPrimary,
   },
 
   address: {
     marginTop: 2,
+    fontFamily: FontFamily.regular,
     fontSize: 12,
     color: Colors.textSecondary,
   },
@@ -256,8 +254,8 @@ const styles = StyleSheet.create({
   },
 
   tierText: {
+    fontFamily: FontFamily.semibold,
     fontSize: 11,
-    fontWeight: '700',
     color: Colors.accent,
   },
 
@@ -271,22 +269,23 @@ const styles = StyleSheet.create({
   },
 
   equityLabel: {
+    fontFamily: FontFamily.regular,
     fontSize: 12,
     color: Colors.textTertiary,
   },
 
   equityValue: {
     marginTop: 6,
+    fontFamily: FontFamily.semibold,
     fontSize: 32,
-    fontWeight: '700',
     color: Colors.textPrimary,
     fontVariant: ['tabular-nums'],
   },
 
   equityPnl: {
     marginTop: 4,
+    fontFamily: FontFamily.semibold,
     fontSize: 13,
-    fontWeight: '600',
     fontVariant: ['tabular-nums'],
   },
 
@@ -312,8 +311,8 @@ const styles = StyleSheet.create({
   },
 
   actionText: {
+    fontFamily: FontFamily.semibold,
     fontSize: 13,
-    fontWeight: '600',
     color: Colors.textPrimary,
   },
 
@@ -334,14 +333,14 @@ const styles = StyleSheet.create({
   },
 
   cardTitle: {
+    fontFamily: FontFamily.semibold,
     fontSize: 13,
-    fontWeight: '700',
     color: Colors.textPrimary,
   },
 
   cardAction: {
+    fontFamily: FontFamily.semibold,
     fontSize: 12,
-    fontWeight: '600',
     color: Colors.textSecondary,
     fontVariant: ['tabular-nums'],
   },
@@ -365,6 +364,7 @@ const styles = StyleSheet.create({
 
   meterCaption: {
     marginTop: 8,
+    fontFamily: FontFamily.regular,
     fontSize: 11,
     color: Colors.textTertiary,
   },
@@ -386,14 +386,15 @@ const styles = StyleSheet.create({
   },
 
   statLabel: {
+    fontFamily: FontFamily.regular,
     fontSize: 11,
     color: Colors.textTertiary,
   },
 
   statValue: {
     marginTop: 4,
+    fontFamily: FontFamily.semibold,
     fontSize: 13,
-    fontWeight: '600',
     color: Colors.textPrimary,
     fontVariant: ['tabular-nums'],
   },
@@ -432,20 +433,21 @@ const styles = StyleSheet.create({
   },
 
   transferTitle: {
+    fontFamily: FontFamily.semibold,
     fontSize: 13,
-    fontWeight: '600',
     color: Colors.textPrimary,
   },
 
   transferMeta: {
     marginTop: 2,
+    fontFamily: FontFamily.regular,
     fontSize: 11,
     color: Colors.textTertiary,
   },
 
   transferAmount: {
+    fontFamily: FontFamily.semibold,
     fontSize: 13,
-    fontWeight: '600',
     fontVariant: ['tabular-nums'],
   },
 
@@ -458,12 +460,13 @@ const styles = StyleSheet.create({
 
   settingLabel: {
     flex: 1,
+    fontFamily: FontFamily.semibold,
     fontSize: 13,
-    fontWeight: '600',
     color: Colors.textPrimary,
   },
 
   settingHint: {
+    fontFamily: FontFamily.regular,
     fontSize: 11,
     color: Colors.textTertiary,
   },
@@ -483,13 +486,14 @@ const styles = StyleSheet.create({
   },
 
   signOutText: {
+    fontFamily: FontFamily.semibold,
     fontSize: 14,
-    fontWeight: '700',
     color: Colors.negative,
   },
 
   footer: {
     marginTop: 16,
+    fontFamily: FontFamily.regular,
     fontSize: 11,
     textAlign: 'center',
     color: Colors.textTertiary,

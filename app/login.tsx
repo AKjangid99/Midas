@@ -12,7 +12,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useAuth } from '@/contexts/auth';
-import { Colors } from '@/theme/theme';
+import { Colors, FontFamily } from '@/theme/theme';
 
 export default function LoginScreen() {
     const { signIn, signUp } = useAuth();
@@ -80,7 +80,7 @@ export default function LoginScreen() {
                     accessibilityRole="button"
                 >
                     {submitting ? (
-                        <ActivityIndicator color="#FFFFFF" />
+                        <ActivityIndicator color={Colors.onAccent} />
                     ) : (
                         <Text style={styles.buttonText}>{isSignUp ? 'Sign up' : 'Sign in'}</Text>
                     )}
@@ -120,8 +120,8 @@ const styles = StyleSheet.create({
 
     title: {
         marginBottom: 12,
+        fontFamily: FontFamily.semibold,
         fontSize: 28,
-        fontWeight: '700',
         color: Colors.textPrimary,
     },
 
@@ -133,11 +133,13 @@ const styles = StyleSheet.create({
         borderColor: Colors.border,
         backgroundColor: Colors.surface,
         color: Colors.textPrimary,
+        fontFamily: FontFamily.regular,
         fontSize: 15,
     },
 
     error: {
         color: Colors.negative,
+        fontFamily: FontFamily.regular,
         fontSize: 13,
     },
 
@@ -154,9 +156,9 @@ const styles = StyleSheet.create({
     },
 
     buttonText: {
-        color: '#FFFFFF',
+        color: Colors.onAccent,
+        fontFamily: FontFamily.semibold,
         fontSize: 16,
-        fontWeight: '700',
     },
 
     switchRow: {
@@ -168,12 +170,13 @@ const styles = StyleSheet.create({
 
     switchText: {
         color: Colors.textSecondary,
+        fontFamily: FontFamily.regular,
         fontSize: 13,
     },
 
     switchLink: {
         color: Colors.accent,
+        fontFamily: FontFamily.semibold,
         fontSize: 13,
-        fontWeight: '700',
     },
 });

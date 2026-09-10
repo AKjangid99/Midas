@@ -1,7 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Fill } from '@/lib/types';
-import { Colors } from '@/theme/theme';
+import { Colors, FontFamily } from '@/theme/theme';
 
 type FillRowProps = {
     fill: Fill;
@@ -104,16 +104,16 @@ const styles = StyleSheet.create({
     },
 
     buyPill: {
-        backgroundColor: 'rgba(34, 197, 94, 0.15)',
+        backgroundColor: Colors.positiveSoft,
     },
 
     sellPill: {
-        backgroundColor: 'rgba(239, 68, 68, 0.15)',
+        backgroundColor: Colors.negativeSoft,
     },
 
     sideText: {
+        fontFamily: FontFamily.semibold,
         fontSize: 10,
-        fontWeight: '800',
         letterSpacing: 0.5,
     },
 
@@ -126,8 +126,8 @@ const styles = StyleSheet.create({
     },
 
     symbol: {
+        fontFamily: FontFamily.semibold,
         fontSize: 15,
-        fontWeight: '600',
         color: Colors.textPrimary,
     },
 
@@ -139,8 +139,8 @@ const styles = StyleSheet.create({
     },
 
     roleText: {
+        fontFamily: FontFamily.semibold,
         fontSize: 9,
-        fontWeight: '700',
         letterSpacing: 0.5,
         color: Colors.textTertiary,
     },
@@ -150,14 +150,15 @@ const styles = StyleSheet.create({
     },
 
     price: {
+        fontFamily: FontFamily.semibold,
         fontSize: 15,
-        fontWeight: '600',
         color: Colors.textPrimary,
         fontVariant: ['tabular-nums'],
     },
 
     meta: {
         marginTop: 6,
+        fontFamily: FontFamily.regular,
         fontSize: 12,
         color: Colors.textSecondary,
         fontVariant: ['tabular-nums'],

@@ -1,3 +1,10 @@
+import {
+  Geist_400Regular,
+  Geist_500Medium,
+  Geist_600SemiBold,
+  useFonts,
+} from '@expo-google-fonts/geist';
+import { GeistMono_400Regular, GeistMono_500Medium } from '@expo-google-fonts/geist-mono';
 import { DarkTheme, ThemeProvider } from '@react-navigation/native';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -8,8 +15,7 @@ import 'react-native-reanimated';
 import { AuthProvider, useAuth } from '@/contexts/auth';
 import { Colors } from '@/theme/theme';
 
-// The trading palette is dark-only, so pin the navigation chrome to dark too.
-// Otherwise the white nav background shows through behind white text.
+
 const NavTheme = {
   ...DarkTheme,
   colors: {
@@ -28,12 +34,20 @@ export const unstable_settings = {
 
 function RootNavigator() {
   const { session, isLoading } = useAuth();
+  const [fontsLoaded, fontError] = useFonts({
+    Geist_400Regular,
+    Geist_500Medium,
+    Geist_600SemiBold,
+    GeistMono_400Regular,
+    GeistMono_500Medium,
+  });
 
-  // Avoid flashing the login screen while the stored session is read back.
-  if (isLoading) {
+  // A font that fails to load falls back to the system face rather than
+  // blocking the app.
+  if (isLoading || (!fontsLoaded && !fontError)) {
     return (
       <View style={styles.loading}>
-        <ActivityIndicator />
+        <ActivityIndicator color={Colors.textSecondary} />
       </View>
     );
   }

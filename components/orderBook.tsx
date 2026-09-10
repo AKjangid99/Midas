@@ -1,39 +1,51 @@
+import { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { Colors } from '@/theme/theme';
+import { BookLevel } from '@/hooks/use-orderbook';
+import { formatPrice, priceDecimals, usdPrice } from '@/lib/format';
+import { Colors, FontFamily } from '@/theme/theme';
 
-type Level = {
-    price: number;
-    quantity: number;
+import BottomSheet from './bottomSheet';
+
+type OrderBookProps = {
+    symbol: string;
+    /** Live market price — the ladder's centered "last price" row. */
+    lastPrice: number;
+    isPositive: boolean;
+    asks: BookLevel[];
+    bids: BookLevel[];
+    visible: boolean;
+    onClose: () => void;
 };
 
-const asks: Level[] = [
-    { price: 105270, quantity: 0.44 },
-    { price: 105260, quantity: 1.97 },
-    { price: 105250, quantity: 1.25 },
-    { price: 105240, quantity: 0.82 },
-    { price: 105230, quantity: 2.1 },
-];
+// Levels farthest from the spread carry the least signal; keep the ladder
+// to a manageable, screen-sized depth (the backend caps at 10 per side too).
+const MAX_ROWS = 12;
 
-const bids: Level[] = [
-    { price: 105220, quantity: 1.42 },
-    { price: 105210, quantity: 0.63 },
-    { price: 105200, quantity: 3.21 },
-    { price: 105190, quantity: 0.88 },
-    { price: 105180, quantity: 2.34 },
-];
+type Row = BookLevel & { cumulative: number };
 
-const maxQuantity = Math.max(
-    ...[...asks, ...bids].map((level) => level.quantity)
-);
-const spread = asks[asks.length - 1].price - bids[0].price;
-const spreadPercent = (spread / bids[0].price) * 100;
+function withCumulative(levels: BookLevel[]): Row[] {
+    let running = 0;
 
-const formatPrice = (price: number) =>
-    price.toLocaleString('en-US', { minimumFractionDigits: 2 });
+    return levels.slice(0, MAX_ROWS).map((level) => {
+        running += level.size;
+        return { ...level, cumulative: running };
+    });
+}
 
-function BookRow({ level, side }: { level: Level; side: 'ask' | 'bid' }) {
-    const total = level.price * level.quantity;
+function BookRow({
+    row,
+    side,
+    decimals,
+    maxCumulative,
+}: {
+    row: Row;
+    side: 'ask' | 'bid';
+    decimals: number;
+    maxCumulative: number;
+}) {
+    const total = row.price * row.cumulative;
+    const depth = maxCumulative > 0 ? (row.cumulative / maxCumulative) * 100 : 0;
 
     return (
         <View style={styles.row}>
@@ -41,74 +53,83 @@ function BookRow({ level, side }: { level: Level; side: 'ask' | 'bid' }) {
                 style={[
                     styles.depthBar,
                     side === 'ask' ? styles.askDepth : styles.bidDepth,
-                    { width: `${(level.quantity / maxQuantity) * 100}%` },
+                    { width: `${depth}%` },
                 ]}
             />
 
-            <Text
-                style={[
-                    styles.cell,
-                    styles.priceCell,
-                    side === 'ask' ? styles.askPrice : styles.bidPrice,
-                ]}
-            >
-                {formatPrice(level.price)}
+            <Text style={[styles.cell, styles.priceCell, side === 'ask' ? styles.askPrice : styles.bidPrice]}>
+                {formatPrice(row.price, decimals)}
             </Text>
 
-            <Text style={[styles.cell, styles.numericCell]}>
-                {level.quantity.toFixed(2)}
-            </Text>
+            <Text style={[styles.cell, styles.numericCell]}>{row.size.toFixed(4)}</Text>
 
             <Text style={[styles.cell, styles.numericCell, styles.muted]}>
-                {(total / 1000).toFixed(1)}k
+                {total >= 1000 ? `${(total / 1000).toFixed(1)}k` : total.toFixed(1)}
             </Text>
         </View>
     );
 }
 
-export default function OrderBook() {
+export default function OrderBook({
+    symbol,
+    lastPrice,
+    isPositive,
+    asks,
+    bids,
+    visible,
+    onClose,
+}: OrderBookProps) {
+    const decimals = priceDecimals(lastPrice);
+
+    // Asks read top-to-bottom toward the spread: farthest first, so reverse
+    // the ascending-sorted list (nearest the spread is index 0).
+    const askRows = useMemo(() => [...withCumulative(asks)].reverse(), [asks]);
+    const bidRows = useMemo(() => withCumulative(bids), [bids]);
+
+    const maxCumulative = Math.max(
+        askRows[askRows.length - 1]?.cumulative ?? 0,
+        bidRows[bidRows.length - 1]?.cumulative ?? 0
+    );
+
     return (
-        <View style={styles.container}>
-            <Text style={styles.title}>Order Book</Text>
+        <BottomSheet title="Order Book" visible={visible} onClose={onClose}>
+            <Text style={styles.subtitle}>{symbol}</Text>
 
             <View style={styles.header}>
                 <Text style={[styles.headerText, styles.priceCell]}>Price</Text>
-                <Text style={[styles.headerText, styles.numericCell]}>Size</Text>
+                <Text style={[styles.headerText, styles.numericCell]}>Amount</Text>
                 <Text style={[styles.headerText, styles.numericCell]}>Total</Text>
             </View>
 
-            {asks.map((level) => (
-                <BookRow key={level.price} level={level} side="ask" />
-            ))}
+            {askRows.length === 0 && bidRows.length === 0 ? (
+                <Text style={styles.empty}>No resting orders yet.</Text>
+            ) : (
+                <>
+                    {askRows.map((row) => (
+                        <BookRow key={row.price} row={row} side="ask" decimals={decimals} maxCumulative={maxCumulative} />
+                    ))}
 
-            <View style={styles.spread}>
-                <Text style={styles.spreadValue}>{formatPrice(spread)}</Text>
-                <Text style={styles.spreadLabel}>
-                    Spread · {spreadPercent.toFixed(3)}%
-                </Text>
-            </View>
+                    <View style={styles.lastPrice}>
+                        <Text style={[styles.lastPriceValue, isPositive ? styles.up : styles.down]}>
+                            {isPositive ? '↑' : '↓'} {formatPrice(lastPrice, decimals)}
+                        </Text>
+                        <Text style={styles.lastPriceUsd}>{usdPrice(lastPrice)}</Text>
+                    </View>
 
-            {bids.map((level) => (
-                <BookRow key={level.price} level={level} side="bid" />
-            ))}
-        </View>
+                    {bidRows.map((row) => (
+                        <BookRow key={row.price} row={row} side="bid" decimals={decimals} maxCumulative={maxCumulative} />
+                    ))}
+                </>
+            )}
+        </BottomSheet>
     );
 }
 
 const styles = StyleSheet.create({
-    container: {
-        marginTop: 20,
-        padding: 16,
-        borderRadius: 16,
-        backgroundColor: Colors.surface,
-        borderWidth: 1,
-        borderColor: Colors.border,
-    },
-
-    title: {
-        fontSize: 16,
-        fontWeight: '700',
-        color: Colors.textPrimary,
+    subtitle: {
+        color: Colors.textSecondary,
+        fontFamily: FontFamily.semibold,
+        fontSize: 13,
         marginBottom: 14,
     },
 
@@ -118,10 +139,19 @@ const styles = StyleSheet.create({
     },
 
     headerText: {
+        fontFamily: FontFamily.regular,
         fontSize: 11,
         color: Colors.textTertiary,
         textTransform: 'uppercase',
         letterSpacing: 0.6,
+    },
+
+    empty: {
+        paddingVertical: 24,
+        textAlign: 'center',
+        color: Colors.textTertiary,
+        fontFamily: FontFamily.regular,
+        fontSize: 13,
     },
 
     row: {
@@ -141,14 +171,15 @@ const styles = StyleSheet.create({
     },
 
     askDepth: {
-        backgroundColor: 'rgba(239, 68, 68, 0.12)',
+        backgroundColor: Colors.negativeSoft,
     },
 
     bidDepth: {
-        backgroundColor: 'rgba(34, 197, 94, 0.12)',
+        backgroundColor: Colors.positiveSoft,
     },
 
     cell: {
+        fontFamily: FontFamily.regular,
         fontSize: 13,
         fontVariant: ['tabular-nums'],
     },
@@ -170,34 +201,42 @@ const styles = StyleSheet.create({
 
     askPrice: {
         color: Colors.negative,
-        fontWeight: '600',
+        fontFamily: FontFamily.medium,
     },
 
     bidPrice: {
         color: Colors.positive,
-        fontWeight: '600',
+        fontFamily: FontFamily.medium,
     },
 
-    spread: {
+    lastPrice: {
         flexDirection: 'row',
         alignItems: 'baseline',
         gap: 8,
-        paddingVertical: 10,
-        marginVertical: 6,
+        paddingVertical: 12,
+        marginVertical: 4,
         borderTopWidth: 1,
         borderBottomWidth: 1,
         borderColor: Colors.border,
     },
 
-    spreadValue: {
-        color: Colors.textPrimary,
-        fontSize: 15,
-        fontWeight: '700',
+    lastPriceValue: {
+        fontFamily: FontFamily.semibold,
+        fontSize: 20,
         fontVariant: ['tabular-nums'],
     },
 
-    spreadLabel: {
+    lastPriceUsd: {
         color: Colors.textTertiary,
-        fontSize: 12,
+        fontFamily: FontFamily.regular,
+        fontSize: 13,
+    },
+
+    up: {
+        color: Colors.positive,
+    },
+
+    down: {
+        color: Colors.negative,
     },
 });

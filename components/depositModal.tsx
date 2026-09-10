@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { Colors } from '@/theme/theme';
+import { Colors, FontFamily } from '@/theme/theme';
 
 type DepositModalProps = {
     visible: boolean;
@@ -87,7 +87,7 @@ const styles = StyleSheet.create({
         flex: 1,
         justifyContent: 'center',
         padding: 24,
-        backgroundColor: 'rgba(0, 0, 0, 0.6)',
+        backgroundColor: Colors.overlay,
     },
 
     card: {
@@ -100,8 +100,8 @@ const styles = StyleSheet.create({
     },
 
     title: {
+        fontFamily: FontFamily.semibold,
         fontSize: 16,
-        fontWeight: '700',
         color: Colors.textPrimary,
     },
 
@@ -113,11 +113,13 @@ const styles = StyleSheet.create({
         borderColor: Colors.border,
         backgroundColor: Colors.surfaceElevated,
         color: Colors.textPrimary,
+        fontFamily: FontFamily.regular,
         fontSize: 16,
     },
 
     error: {
         color: Colors.negative,
+        fontFamily: FontFamily.regular,
         fontSize: 13,
     },
 
@@ -143,8 +145,8 @@ const styles = StyleSheet.create({
     },
 
     buttonText: {
+        fontFamily: FontFamily.semibold,
         fontSize: 14,
-        fontWeight: '600',
         color: Colors.textPrimary,
     },
 });

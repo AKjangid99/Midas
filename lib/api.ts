@@ -238,6 +238,42 @@ export async function addBalance(amount: number) {
 
 export const getMarkets = () => request<string[]>('/markets', { auth: false });
 
+export type DepthLevel = {
+    price: number;
+    size: number;
+    orders: { orderId: string; remainingQty: number }[];
+};
+
+export type DepthSnapshot = {
+    /** Stream cursor: deltas at or before this must be dropped. */
+    seq: string;
+    asks: DepthLevel[];
+    bids: DepthLevel[];
+};
+
+export async function getDepth(symbol: string): Promise<DepthSnapshot> {
+    const response = await request<{
+        seq: string;
+        asks: { price: unknown; size: unknown; orders?: { orderId: string; remainingQty: unknown }[] }[];
+        bids: { price: unknown; size: unknown; orders?: { orderId: string; remainingQty: unknown }[] }[];
+    }>('/getdepth', { method: 'POST', body: { symbol } });
+
+    const level = (row: { price: unknown; size: unknown; orders?: { orderId: string; remainingQty: unknown }[] }) => ({
+        price: num(row.price),
+        size: num(row.size),
+        orders: (row.orders ?? []).map((order) => ({
+            orderId: order.orderId,
+            remainingQty: num(order.remainingQty),
+        })),
+    });
+
+    return {
+        seq: response.seq,
+        asks: response.asks.map(level),
+        bids: response.bids.map(level),
+    };
+}
+
 export async function getCandles(
     symbol: string,
     interval: string,

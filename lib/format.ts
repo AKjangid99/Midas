@@ -41,20 +41,3 @@ export function formatChange(value: number) {
 export function marketChange(market: Pick<Market, 'price' | 'open'>) {
     return market.open > 0 ? ((market.price - market.open) / market.open) * 100 : 0;
 }
-
-// Stable per-asset accent, so BTC is always the same colour everywhere.
-const TOKEN_COLORS: Record<string, string> = {
-    BTC: '#F7931A',
-    ETH: '#8A92B2',
-    SOL: '#14F195',
-    XRP: '#23A2D9',
-    DOGE: '#C3A634',
-    AVAX: '#E84142',
-    ARB: '#2D9CDB',
-    LINK: '#2A5ADA',
-    USDC: '#2775CA',
-};
-
-export function tokenColor(base: string): string {
-    return TOKEN_COLORS[base] ?? '#6B7280';
-}

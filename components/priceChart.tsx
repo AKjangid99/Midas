@@ -8,7 +8,7 @@ import { ChartHandle, ChartRange } from '@/components/chart/types';
 import { useCandles } from '@/hooks/use-candles';
 import { formatChange, formatCompact, formatPrice, marketChange, priceDecimals, usdPrice } from '@/lib/format';
 import { Candle, Market, Timeframe, TIMEFRAMES } from '@/lib/types';
-import { Colors } from '@/theme/theme';
+import { Colors, FontFamily } from '@/theme/theme';
 
 type PriceChartProps = {
     market: Market;
@@ -188,8 +188,8 @@ const styles = StyleSheet.create({
 
     resetText: {
         color: Colors.textSecondary,
+        fontFamily: FontFamily.semibold,
         fontSize: 11,
-        fontWeight: '700',
     },
 
     identity: {
@@ -200,15 +200,15 @@ const styles = StyleSheet.create({
 
     name: {
         color: Colors.textPrimary,
+        fontFamily: FontFamily.semibold,
         fontSize: 15,
-        fontWeight: '700',
         letterSpacing: 0.2,
     },
 
     pair: {
         color: Colors.textTertiary,
+        fontFamily: FontFamily.semibold,
         fontSize: 11,
-        fontWeight: '600',
     },
 
     priceRow: {
@@ -219,20 +219,21 @@ const styles = StyleSheet.create({
 
     price: {
         color: Colors.textPrimary,
+        fontFamily: FontFamily.regular,
         fontSize: 24,
-        fontWeight: '300',
         letterSpacing: -0.5,
         fontVariant: ['tabular-nums'],
     },
 
     change: {
+        fontFamily: FontFamily.semibold,
         fontSize: 13,
-        fontWeight: '600',
         fontVariant: ['tabular-nums'],
     },
 
     subLabel: {
         color: Colors.textTertiary,
+        fontFamily: FontFamily.regular,
         fontSize: 11,
     },
 
@@ -262,18 +263,19 @@ const styles = StyleSheet.create({
 
     ohlcLabel: {
         color: Colors.textTertiary,
+        fontFamily: FontFamily.semibold,
         fontSize: 11,
-        fontWeight: '600',
     },
 
     ohlcValue: {
+        fontFamily: FontFamily.semibold,
         fontSize: 11,
-        fontWeight: '700',
         fontVariant: ['tabular-nums'],
     },
 
     ohlcMeta: {
         color: Colors.textTertiary,
+        fontFamily: FontFamily.regular,
         fontSize: 10,
         fontVariant: ['tabular-nums'],
     },
@@ -296,12 +298,11 @@ const styles = StyleSheet.create({
 
     frameText: {
         color: Colors.textTertiary,
+        fontFamily: FontFamily.semibold,
         fontSize: 12,
-        fontWeight: '600',
     },
 
     frameTextActive: {
         color: Colors.textPrimary,
-        fontWeight: '700',
     },
 });

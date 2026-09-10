@@ -9,7 +9,7 @@ import PositionCard from '@/components/positionCard';
 import { usePortfolio, usePortfolioPolling } from '@/contexts/portfolio';
 import { usd } from '@/lib/format';
 import { Order, Position } from '@/lib/types';
-import { Colors } from '@/theme/theme';
+import { Colors, FontFamily } from '@/theme/theme';
 
 type Tab = 'positions' | 'orders' | 'fills';
 
@@ -143,8 +143,6 @@ export default function PositionsScreen() {
           <OpenOrders orders={orders} onCancel={handleCancel} />
         )}
 
-        {/* TODO: there is no fills endpoint, so this only lists fills from
-            orders placed in this session. */}
         {tab === 'fills' &&
           (fills.length === 0 ? (
             <Empty
@@ -172,8 +170,8 @@ const styles = StyleSheet.create({
   },
 
   title: {
+    fontFamily: FontFamily.semibold,
     fontSize: 28,
-    fontWeight: '700',
     color: Colors.textPrimary,
   },
 
@@ -187,22 +185,23 @@ const styles = StyleSheet.create({
   },
 
   summaryLabel: {
+    fontFamily: FontFamily.regular,
     fontSize: 12,
     color: Colors.textTertiary,
   },
 
   summaryValue: {
     marginTop: 6,
+    fontFamily: FontFamily.semibold,
     fontSize: 30,
-    fontWeight: '700',
     color: Colors.textPrimary,
     fontVariant: ['tabular-nums'],
   },
 
   summaryPnl: {
     marginTop: 4,
+    fontFamily: FontFamily.semibold,
     fontSize: 13,
-    fontWeight: '600',
     fontVariant: ['tabular-nums'],
   },
 
@@ -227,14 +226,15 @@ const styles = StyleSheet.create({
   },
 
   statLabel: {
+    fontFamily: FontFamily.regular,
     fontSize: 11,
     color: Colors.textTertiary,
   },
 
   statValue: {
     marginTop: 4,
+    fontFamily: FontFamily.semibold,
     fontSize: 13,
-    fontWeight: '600',
     color: Colors.textPrimary,
     fontVariant: ['tabular-nums'],
   },
@@ -261,8 +261,8 @@ const styles = StyleSheet.create({
   },
 
   tabText: {
+    fontFamily: FontFamily.semibold,
     fontSize: 13,
-    fontWeight: '600',
     color: Colors.textSecondary,
   },
 
@@ -280,13 +280,14 @@ const styles = StyleSheet.create({
   },
 
   empty: {
+    fontFamily: FontFamily.semibold,
     fontSize: 14,
-    fontWeight: '600',
     color: Colors.textSecondary,
   },
 
   emptyHint: {
     marginTop: 4,
+    fontFamily: FontFamily.regular,
     fontSize: 12,
     color: Colors.textTertiary,
   },

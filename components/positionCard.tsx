@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { usd } from '@/lib/format';
 import { positionNotional, positionPnlPercent } from '@/lib/portfolio';
 import { Position } from '@/lib/types';
-import { Colors } from '@/theme/theme';
+import { Colors, FontFamily } from '@/theme/theme';
 
 type PositionCardProps = {
     position: Position;
@@ -151,22 +151,22 @@ const styles = StyleSheet.create({
     },
 
     longPill: {
-        backgroundColor: 'rgba(34, 197, 94, 0.15)',
+        backgroundColor: Colors.positiveSoft,
     },
 
     shortPill: {
-        backgroundColor: 'rgba(239, 68, 68, 0.15)',
+        backgroundColor: Colors.negativeSoft,
     },
 
     sideText: {
+        fontFamily: FontFamily.semibold,
         fontSize: 10,
-        fontWeight: '800',
         letterSpacing: 0.5,
     },
 
     symbol: {
+        fontFamily: FontFamily.semibold,
         fontSize: 16,
-        fontWeight: '700',
         color: Colors.textPrimary,
     },
 
@@ -175,15 +175,15 @@ const styles = StyleSheet.create({
     },
 
     pnl: {
+        fontFamily: FontFamily.semibold,
         fontSize: 16,
-        fontWeight: '700',
         fontVariant: ['tabular-nums'],
     },
 
     pnlPercent: {
         marginTop: 2,
+        fontFamily: FontFamily.semibold,
         fontSize: 12,
-        fontWeight: '600',
         fontVariant: ['tabular-nums'],
     },
 
@@ -205,14 +205,15 @@ const styles = StyleSheet.create({
     },
 
     metricLabel: {
+        fontFamily: FontFamily.regular,
         fontSize: 11,
         color: Colors.textTertiary,
     },
 
     metricValue: {
         marginTop: 4,
+        fontFamily: FontFamily.semibold,
         fontSize: 13,
-        fontWeight: '600',
         color: Colors.textPrimary,
         fontVariant: ['tabular-nums'],
     },
@@ -250,8 +251,8 @@ const styles = StyleSheet.create({
     },
 
     closeText: {
+        fontFamily: FontFamily.semibold,
         fontSize: 13,
-        fontWeight: '700',
         color: Colors.textPrimary,
     },
 });
