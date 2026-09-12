@@ -1,24 +1,31 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import OrderBook from '@/components/orderBook';
-import OrderForm from '@/components/orderForm';
+import OrderForm, { type OrderSide } from '@/components/orderForm';
 import PriceChart from '@/components/priceChart';
+import BookPreview from '@/components/trade/bookPreview';
+import PriceSummary from '@/components/trade/priceSummary';
+import TradeHeader from '@/components/trade/tradeHeader';
+import Button from '@/components/ui/button';
 
 import { useMarkets } from '@/contexts/markets';
 import { usePortfolio } from '@/contexts/portfolio';
 import { useOrderBook } from '@/hooks/use-orderbook';
 import { marketChange } from '@/lib/format';
-import { Colors, FontFamily } from '@/theme/theme';
+import { Colors, Space, Type } from '@/theme/theme';
+
+// Keeps the chart usable on short screens, where everything else is fixed height.
+const MIN_CHART_HEIGHT = 200;
 
 export default function TradeScreen() {
   const { symbol } = useLocalSearchParams<{ symbol?: string }>();
-  const { find, loading } = useMarkets();
+  const { find, loading, toggleFavorite } = useMarkets();
   const { placeOrder } = usePortfolio();
 
-  const [formVisible, setFormVisible] = useState(false);
+  const [formSide, setFormSide] = useState<OrderSide | null>(null);
   const [bookVisible, setBookVisible] = useState(false);
 
   const market = find(symbol);
@@ -28,7 +35,7 @@ export default function TradeScreen() {
     return (
       <SafeAreaView style={[styles.safeArea, styles.center]} edges={['top']}>
         {loading ? (
-          <ActivityIndicator />
+          <ActivityIndicator color={Colors.textSecondary} />
         ) : (
           <Text style={styles.message}>No markets available.</Text>
         )}
@@ -38,39 +45,35 @@ export default function TradeScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
+      <View style={styles.summary}>
+        <TradeHeader market={market} onToggleFavorite={toggleFavorite} />
+        <PriceSummary market={market} />
+      </View>
+
       <View style={styles.chart}>
         <PriceChart market={market} />
       </View>
 
-      <View style={styles.actions}>
-        <Pressable
-          style={({ pressed }) => [
-            styles.bookButton,
-            pressed && styles.bookButtonPressed,
-          ]}
-          onPress={() => setBookVisible(true)}
-          accessibilityRole="button"
-        >
-          <Text style={styles.bookButtonText}>Order Book</Text>
-        </Pressable>
+      <View style={styles.book}>
+        <BookPreview
+          bids={bids}
+          asks={asks}
+          lastPrice={market.price}
+          onViewAll={() => setBookVisible(true)}
+        />
+      </View>
 
-        <Pressable
-          style={({ pressed }) => [
-            styles.tradeButton,
-            pressed && styles.tradeButtonPressed,
-          ]}
-          onPress={() => setFormVisible(true)}
-          accessibilityRole="button"
-        >
-          <Text style={styles.tradeButtonText}>Trade</Text>
-        </Pressable>
+      <View style={styles.actions}>
+        <Button title="Long" variant="long" style={styles.action} onPress={() => setFormSide('buy')} />
+        <Button title="Short" variant="short" style={styles.action} onPress={() => setFormSide('sell')} />
       </View>
 
       <OrderForm
         symbol={market.symbol}
         lastPrice={market.price}
-        visible={formVisible}
-        onClose={() => setFormVisible(false)}
+        visible={formSide !== null}
+        initialSide={formSide ?? 'buy'}
+        onClose={() => setFormSide(null)}
         onSubmit={placeOrder}
       />
 
@@ -99,64 +102,36 @@ const styles = StyleSheet.create({
   },
 
   message: {
+    ...Type.body,
     color: Colors.textSecondary,
-    fontFamily: FontFamily.regular,
-    fontSize: 13,
+  },
+
+  summary: {
+    gap: Space.lg,
+    paddingHorizontal: Space.xl,
+    paddingTop: Space.sm,
+    paddingBottom: Space.lg,
   },
 
   chart: {
     flex: 1,
-    paddingLeft: 16,
-    paddingRight: 12,
-    paddingTop: 12,
+    minHeight: MIN_CHART_HEIGHT,
+  },
+
+  book: {
+    paddingHorizontal: Space.xl,
+    paddingTop: Space.md,
   },
 
   actions: {
     flexDirection: 'row',
-    gap: 12,
-    paddingHorizontal: 16,
-    paddingTop: 10,
-    paddingBottom: 8,
+    gap: Space.sm + 2,
+    paddingHorizontal: Space.xl,
+    paddingTop: Space.md,
+    paddingBottom: Space.md,
   },
 
-  tradeButton: {
+  action: {
     flex: 1,
-    paddingVertical: 16,
-    alignItems: 'center',
-    borderRadius: 999,
-    backgroundColor: Colors.accent,
-  },
-
-  tradeButtonPressed: {
-    opacity: 0.85,
-    transform: [{ scale: 0.99 }],
-  },
-
-  tradeButtonText: {
-    color: Colors.onAccent,
-    fontFamily: FontFamily.semibold,
-    fontSize: 16,
-    letterSpacing: 0.3,
-  },
-
-  bookButton: {
-    flex: 1,
-    paddingVertical: 16,
-    alignItems: 'center',
-    borderRadius: 999,
-    backgroundColor: Colors.surfaceElevated,
-    borderWidth: 1,
-    borderColor: Colors.border,
-  },
-
-  bookButtonPressed: {
-    opacity: 0.7,
-  },
-
-  bookButtonText: {
-    color: Colors.textPrimary,
-    fontFamily: FontFamily.semibold,
-    fontSize: 16,
-    letterSpacing: 0.3,
   },
 });

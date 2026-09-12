@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import type { NewOrder } from '@/lib/api';
@@ -6,7 +6,8 @@ import { Colors, FontFamily } from '@/theme/theme';
 
 import BottomSheet from './bottomSheet';
 
-type Side = 'buy' | 'sell';
+export type OrderSide = 'buy' | 'sell';
+type Side = OrderSide;
 type OrderType = 'limit' | 'market';
 
 const SIZE_PRESETS = [0.25, 0.5, 0.75, 1];
@@ -16,6 +17,8 @@ type OrderFormProps = {
     /** Latest market price. Market orders are sent at this price. */
     lastPrice: number;
     visible: boolean;
+    /** Side selected when the form opens (the Long or Short button tapped). */
+    initialSide?: Side;
     onClose: () => void;
     onSubmit: (order: NewOrder) => Promise<void>;
 };
@@ -24,16 +27,22 @@ export default function OrderForm({
     symbol,
     lastPrice,
     visible,
+    initialSide = 'buy',
     onClose,
     onSubmit,
 }: OrderFormProps) {
-    const [side, setSide] = useState<Side>('buy');
+    const [side, setSide] = useState<Side>(initialSide);
     const [orderType, setOrderType] = useState<OrderType>('limit');
 
     const [price, setPrice] = useState('');
     const [quantity, setQuantity] = useState('');
 
     const [error, setError] = useState('');
+
+    // Each time the sheet opens, start on the side the user tapped.
+    useEffect(() => {
+        if (visible) setSide(initialSide);
+    }, [visible, initialSide]);
     const [submitting, setSubmitting] = useState(false);
 
     const isBuy = side === 'buy';

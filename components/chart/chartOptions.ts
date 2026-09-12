@@ -17,7 +17,7 @@ export const RIGHT_OFFSET = 6;
 export const CHART_THEME = {
     background: Colors.background,
     grid: Colors.chartGrid,
-    text: Colors.textSecondary,
+    text: Colors.textTertiary,
     up: Colors.chartUp,
     down: Colors.chartDown,
 } as const;
@@ -33,6 +33,9 @@ export const CHART_OPTIONS = {
         background: { color: CHART_THEME.background },
         textColor: CHART_THEME.text,
         fontSize: 10,
+        // The chart renders inside a WebView/canvas without the app's Geist
+        // fonts, so use the platform monospace for the axis numbers.
+        fontFamily: "ui-monospace, Menlo, 'Roboto Mono', monospace",
         attributionLogo: false,
     },
     grid: {

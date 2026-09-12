@@ -6,9 +6,9 @@ import Animated, { FadeIn } from 'react-native-reanimated';
 import ChartHost from '@/components/chart/chartHost';
 import { ChartHandle, ChartRange } from '@/components/chart/types';
 import { useCandles } from '@/hooks/use-candles';
-import { formatChange, formatCompact, formatPrice, marketChange, priceDecimals, usdPrice } from '@/lib/format';
+import { formatPrice, priceDecimals } from '@/lib/format';
 import { Candle, Market, Timeframe, TIMEFRAMES } from '@/lib/types';
-import { Colors, FontFamily } from '@/theme/theme';
+import { Colors, FontFamily, Radius, Space, Type } from '@/theme/theme';
 
 type PriceChartProps = {
     market: Market;
@@ -29,7 +29,8 @@ function tick() {
 /**
  * Candles, volume, pan, pinch-zoom and crosshair come from lightweight-charts
  * (see components/chart). This file owns the native chrome around it: the
- * identity/price readout, the scrubbed OHLC legend and the timeframe pills.
+ * timeframe chips and the OHLC legend shown while scrubbing. The price
+ * readout lives in the Trade screen header.
  */
 export default function PriceChart({ market }: PriceChartProps) {
     const [timeframe, setTimeframe] = useState<Timeframe>('1D');
@@ -37,9 +38,6 @@ export default function PriceChart({ market }: PriceChartProps) {
     const [range, setRange] = useState<ChartRange>({ bars: 0, moved: false });
 
     const chartRef = useRef<ChartHandle>(null);
-
-    const change = marketChange(market);
-    const isPositive = change >= 0;
     const decimals = priceDecimals(market.price);
 
     const { candles, live } = useCandles(market.symbol, timeframe);
@@ -52,6 +50,8 @@ export default function PriceChart({ market }: PriceChartProps) {
 
     return (
         <View style={styles.container}>
+            <TimeframeChips value={timeframe} onChange={setTimeframe} />
+
             <View style={styles.plotArea}>
                 <ChartHost
                     ref={chartRef}
@@ -61,67 +61,11 @@ export default function PriceChart({ market }: PriceChartProps) {
                     onRange={setRange}
                 />
 
-                {/* Floating readout: identity and price, or the scrubbed candle */}
-                <View style={styles.overlay} pointerEvents="none">
-                    {activeCandle ? (
-                        <Animated.View entering={FadeIn.duration(120)} style={styles.ohlcBlock}>
-                            <View style={styles.ohlcRow}>
-                                {(
-                                    [
-                                        ['O', activeCandle.open],
-                                        ['H', activeCandle.high],
-                                        ['L', activeCandle.low],
-                                        ['C', activeCandle.close],
-                                    ] as const
-                                ).map(([label, value]) => (
-                                    <View key={label} style={styles.ohlcItem}>
-                                        <Text style={styles.ohlcLabel}>{label}</Text>
-                                        <Text
-                                            style={[
-                                                styles.ohlcValue,
-                                                activeCandle.close >= activeCandle.open
-                                                    ? styles.up
-                                                    : styles.down,
-                                            ]}
-                                        >
-                                            {formatPrice(value, decimals)}
-                                        </Text>
-                                    </View>
-                                ))}
-                            </View>
-
-                            <Text style={styles.ohlcMeta}>
-                                Vol {formatVolume(activeCandle.volume)} ·{' '}
-                                {(
-                                    ((activeCandle.close - activeCandle.open) /
-                                        activeCandle.open) *
-                                    100
-                                ).toFixed(2)}
-                                %
-                            </Text>
-                        </Animated.View>
-                    ) : (
-                        <>
-                            <View style={styles.identity}>
-                                <Text style={styles.name}>{market.base}</Text>
-                                <Text style={styles.pair}>{market.symbol}</Text>
-                            </View>
-
-                            <View style={styles.priceRow}>
-                                <Text style={styles.price}>{usdPrice(market.price)}</Text>
-                                <Text
-                                    style={[styles.change, isPositive ? styles.up : styles.down]}
-                                >
-                                    {formatChange(change)}
-                                </Text>
-                            </View>
-
-                            <Text style={styles.subLabel}>
-                                {timeframe} · {range.bars} bars · Vol {formatCompact(market.volume)}
-                            </Text>
-                        </>
-                    )}
-                </View>
+                {activeCandle && (
+                    <View style={styles.overlay} pointerEvents="none">
+                        <OhlcLegend candle={activeCandle} decimals={decimals} />
+                    </View>
+                )}
 
                 {/* Escape hatch back to the live edge once you have wandered off */}
                 {range.moved && (
@@ -135,26 +79,72 @@ export default function PriceChart({ market }: PriceChartProps) {
                     </Pressable>
                 )}
             </View>
-
-            <View style={styles.timeframes}>
-                {TIMEFRAMES.map((frame) => {
-                    const active = frame === timeframe;
-
-                    return (
-                        <Pressable
-                            key={frame}
-                            style={[styles.frame, active && styles.frameActive]}
-                            onPress={() => setTimeframe(frame)}
-                            accessibilityRole="button"
-                        >
-                            <Text style={[styles.frameText, active && styles.frameTextActive]}>
-                                {frame}
-                            </Text>
-                        </Pressable>
-                    );
-                })}
-            </View>
         </View>
+    );
+}
+
+type TimeframeChipsProps = {
+    value: Timeframe;
+    onChange: (timeframe: Timeframe) => void;
+};
+
+function TimeframeChips({ value, onChange }: TimeframeChipsProps) {
+    return (
+        <View style={styles.timeframes}>
+            {TIMEFRAMES.map((frame) => {
+                const active = frame === value;
+
+                return (
+                    <Pressable
+                        key={frame}
+                        style={[styles.frame, active && styles.frameActive]}
+                        onPress={() => onChange(frame)}
+                        accessibilityRole="button"
+                        accessibilityState={{ selected: active }}
+                    >
+                        <Text style={[styles.frameText, active && styles.frameTextActive]}>
+                            {frame}
+                        </Text>
+                    </Pressable>
+                );
+            })}
+        </View>
+    );
+}
+
+type OhlcLegendProps = {
+    candle: Candle;
+    decimals: number;
+};
+
+function OhlcLegend({ candle, decimals }: OhlcLegendProps) {
+    const isUp = candle.close >= candle.open;
+    const changePercent = ((candle.close - candle.open) / candle.open) * 100;
+
+    const values = [
+        ['O', candle.open],
+        ['H', candle.high],
+        ['L', candle.low],
+        ['C', candle.close],
+    ] as const;
+
+    return (
+        <Animated.View entering={FadeIn.duration(120)} style={styles.ohlcBlock}>
+            <View style={styles.ohlcRow}>
+                {values.map(([label, value]) => (
+                    <View key={label} style={styles.ohlcItem}>
+                        <Text style={styles.ohlcLabel}>{label}</Text>
+                        <Text style={[styles.ohlcValue, isUp ? styles.up : styles.down]}>
+                            {formatPrice(value, decimals)}
+                        </Text>
+                    </View>
+                ))}
+            </View>
+
+            <Text style={styles.ohlcMeta}>
+                Vol {formatVolume(candle.volume)} · {changePercent.toFixed(2)}%
+            </Text>
+        </Animated.View>
     );
 }
 
@@ -169,9 +159,12 @@ const styles = StyleSheet.create({
 
     overlay: {
         position: 'absolute',
-        top: 0,
-        left: 0,
-        gap: 2,
+        top: Space.sm,
+        left: Space.xl,
+        paddingHorizontal: Space.sm,
+        paddingVertical: Space.xs,
+        borderRadius: Radius.sm,
+        backgroundColor: Colors.background,
     },
 
     reset: {
@@ -180,61 +173,15 @@ const styles = StyleSheet.create({
         bottom: 32,
         paddingHorizontal: 10,
         paddingVertical: 5,
-        borderRadius: 999,
+        borderRadius: Radius.full,
         backgroundColor: Colors.surfaceElevated,
-        borderWidth: StyleSheet.hairlineWidth,
+        borderWidth: 1,
         borderColor: Colors.border,
     },
 
     resetText: {
+        ...Type.caption,
         color: Colors.textSecondary,
-        fontFamily: FontFamily.semibold,
-        fontSize: 11,
-    },
-
-    identity: {
-        flexDirection: 'row',
-        alignItems: 'baseline',
-        gap: 8,
-    },
-
-    name: {
-        color: Colors.textPrimary,
-        fontFamily: FontFamily.semibold,
-        fontSize: 15,
-        letterSpacing: 0.2,
-    },
-
-    pair: {
-        color: Colors.textTertiary,
-        fontFamily: FontFamily.semibold,
-        fontSize: 11,
-    },
-
-    priceRow: {
-        flexDirection: 'row',
-        alignItems: 'baseline',
-        gap: 8,
-    },
-
-    price: {
-        color: Colors.textPrimary,
-        fontFamily: FontFamily.regular,
-        fontSize: 24,
-        letterSpacing: -0.5,
-        fontVariant: ['tabular-nums'],
-    },
-
-    change: {
-        fontFamily: FontFamily.semibold,
-        fontSize: 13,
-        fontVariant: ['tabular-nums'],
-    },
-
-    subLabel: {
-        color: Colors.textTertiary,
-        fontFamily: FontFamily.regular,
-        fontSize: 11,
     },
 
     up: {
@@ -246,8 +193,6 @@ const styles = StyleSheet.create({
     },
 
     ohlcBlock: {
-        height: 62,
-        justifyContent: 'center',
         gap: 3,
     },
 
@@ -262,44 +207,46 @@ const styles = StyleSheet.create({
     },
 
     ohlcLabel: {
-        color: Colors.textTertiary,
-        fontFamily: FontFamily.semibold,
+        ...Type.mono,
         fontSize: 11,
+        color: Colors.textTertiary,
     },
 
     ohlcValue: {
-        fontFamily: FontFamily.semibold,
+        ...Type.mono,
         fontSize: 11,
-        fontVariant: ['tabular-nums'],
     },
 
     ohlcMeta: {
-        color: Colors.textTertiary,
-        fontFamily: FontFamily.regular,
+        ...Type.mono,
         fontSize: 10,
-        fontVariant: ['tabular-nums'],
+        color: Colors.textTertiary,
     },
 
     timeframes: {
         flexDirection: 'row',
-        gap: 4,
-        paddingTop: 6,
+        gap: Space.xs,
+        paddingHorizontal: Space.lg,
+        paddingVertical: Space.sm,
+        borderTopWidth: 1,
+        borderBottomWidth: 1,
+        borderColor: Colors.border,
     },
 
     frame: {
-        paddingHorizontal: 14,
+        paddingHorizontal: 10,
         paddingVertical: 6,
-        borderRadius: 999,
+        borderRadius: Radius.sm,
     },
 
     frameActive: {
-        backgroundColor: Colors.surfaceElevated,
+        backgroundColor: Colors.surface3,
     },
 
     frameText: {
+        fontFamily: FontFamily.mono,
+        fontSize: 11,
         color: Colors.textTertiary,
-        fontFamily: FontFamily.semibold,
-        fontSize: 12,
     },
 
     frameTextActive: {
