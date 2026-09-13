@@ -1,24 +1,49 @@
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { LeverageChip, LeverageOptions } from '@/components/orderTicket/leverageSelector';
+import SideToggle, { type OrderSide } from '@/components/orderTicket/sideToggle';
+import SizeSlider from '@/components/orderTicket/sizeSlider';
+import TicketField from '@/components/orderTicket/ticketField';
+import Button from '@/components/ui/button';
+import CoinAvatar from '@/components/ui/coinAvatar';
+import UnderlineTabs from '@/components/ui/underlineTabs';
 import type { NewOrder } from '@/lib/api';
-import { Colors, FontFamily } from '@/theme/theme';
+import { usd } from '@/lib/format';
+import { Colors, FontFamily, Space, Type } from '@/theme/theme';
 
 import BottomSheet from './bottomSheet';
 
-export type OrderSide = 'buy' | 'sell';
-type Side = OrderSide;
+export type { OrderSide };
+
 type OrderType = 'limit' | 'market';
 
-const SIZE_PRESETS = [0.25, 0.5, 0.75, 1];
+const ORDER_TYPE_TABS: { key: OrderType; label: string }[] = [
+    { key: 'market', label: 'Market' },
+    { key: 'limit', label: 'Limit' },
+];
+
+// Orders went out at 1x before leverage was selectable; keep that as the default.
+const DEFAULT_LEVERAGE = 1;
+const QUANTITY_DECIMALS = 4;
+const SHEET_REST_FRACTION = 0.82;
+
+/** Rounds down so a slider-sized order never exceeds what the account can afford. */
+function formatQuantity(quantity: number): string {
+    if (!(quantity > 0)) return '';
+    const factor = 10 ** QUANTITY_DECIMALS;
+    return String(Math.floor(quantity * factor) / factor);
+}
 
 type OrderFormProps = {
     symbol: string;
     /** Latest market price. Market orders are sent at this price. */
     lastPrice: number;
+    /** Free balance, used for the size slider and the summary. */
+    available: number;
     visible: boolean;
     /** Side selected when the form opens (the Long or Short button tapped). */
-    initialSide?: Side;
+    initialSide?: OrderSide;
     onClose: () => void;
     onSubmit: (order: NewOrder) => Promise<void>;
 };
@@ -26,27 +51,31 @@ type OrderFormProps = {
 export default function OrderForm({
     symbol,
     lastPrice,
+    available,
     visible,
     initialSide = 'buy',
     onClose,
     onSubmit,
 }: OrderFormProps) {
-    const [side, setSide] = useState<Side>(initialSide);
+    const [side, setSide] = useState<OrderSide>(initialSide);
     const [orderType, setOrderType] = useState<OrderType>('limit');
+    const [leverage, setLeverage] = useState(DEFAULT_LEVERAGE);
+    const [leverageOpen, setLeverageOpen] = useState(false);
 
     const [price, setPrice] = useState('');
     const [quantity, setQuantity] = useState('');
 
     const [error, setError] = useState('');
+    const [submitting, setSubmitting] = useState(false);
 
     // Each time the sheet opens, start on the side the user tapped.
     useEffect(() => {
         if (visible) setSide(initialSide);
     }, [visible, initialSide]);
-    const [submitting, setSubmitting] = useState(false);
 
-    const isBuy = side === 'buy';
-    const buttonColor = isBuy ? Colors.buttonLong : Colors.buttonShort;
+    const base = symbol.split('_')[0];
+    const isLong = side === 'buy';
+    const sideColor = isLong ? Colors.positive : Colors.negative;
 
     const quantityNumber = Number(quantity);
     const priceNumber = Number(price);
@@ -61,6 +90,45 @@ export default function OrderForm({
             (orderType === 'market' || price !== '')
             ? quantityNumber * referencePrice
             : undefined;
+
+    const marginRequired = orderValue !== undefined ? orderValue / leverage : undefined;
+
+    // The slider sizes against everything the free balance can open at this leverage.
+    const maxQuantity = referencePrice > 0 ? (available * leverage) / referencePrice : 0;
+    const sizeFraction =
+        maxQuantity > 0 && quantityNumber > 0 ? Math.min(quantityNumber / maxQuantity, 1) : 0;
+
+    const clearError = () => setError('');
+
+    const handleSideChange = (next: OrderSide) => {
+        setSide(next);
+        clearError();
+    };
+
+    const handleOrderTypeChange = (next: OrderType) => {
+        setOrderType(next);
+        clearError();
+    };
+
+    const handleLeverageChange = (next: number) => {
+        setLeverage(next);
+        setLeverageOpen(false);
+    };
+
+    const handlePriceChange = (value: string) => {
+        setPrice(value);
+        clearError();
+    };
+
+    const handleQuantityChange = (value: string) => {
+        setQuantity(value);
+        clearError();
+    };
+
+    const handleSizeFraction = (fraction: number) => {
+        setQuantity(formatQuantity(maxQuantity * fraction));
+        clearError();
+    };
 
     const handlePlaceOrder = async () => {
         if (submitting) return;
@@ -108,6 +176,7 @@ export default function OrderForm({
                 orderType,
                 quantity: quantityNumber,
                 price: orderPrice,
+                leverage,
             });
 
             setPrice('');
@@ -122,328 +191,168 @@ export default function OrderForm({
 
     const handleDismiss = () => {
         setError('');
+        setLeverageOpen(false);
         onClose();
     };
 
     return (
-        <BottomSheet title={symbol} visible={visible} onClose={handleDismiss}>
-            <View style={styles.segment}>
-                <Pressable
-                    style={[
-                        styles.segmentItem,
-                        isBuy && styles.segmentItemActiveBuy,
-                    ]}
-                    onPress={() => {
-                        setSide('buy');
-                        setError('');
-                    }}
-                >
-                    <Text
-                        style={[
-                            styles.segmentText,
-                            isBuy && styles.segmentTextActive,
-                        ]}
-                    >
-                        Buy / Long
-                    </Text>
-                </Pressable>
+        <BottomSheet
+            title={`${base}-PERP`}
+            visible={visible}
+            onClose={handleDismiss}
+            restFraction={SHEET_REST_FRACTION}
+            leading={<CoinAvatar symbol={base} size={28} />}
+            trailing={
+                <LeverageChip
+                    value={leverage}
+                    open={leverageOpen}
+                    onPress={() => setLeverageOpen((open) => !open)}
+                />
+            }
+        >
+            {leverageOpen && <LeverageOptions value={leverage} onChange={handleLeverageChange} />}
 
-                <Pressable
-                    style={[
-                        styles.segmentItem,
-                        !isBuy && styles.segmentItemActiveSell,
-                    ]}
-                    onPress={() => {
-                        setSide('sell');
-                        setError('');
-                    }}
-                >
-                    <Text
-                        style={[
-                            styles.segmentText,
-                            !isBuy && styles.segmentTextActive,
-                        ]}
-                    >
-                        Sell / Short
-                    </Text>
-                </Pressable>
-            </View>
+            <SideToggle value={side} onChange={handleSideChange} />
 
-            {/* Limit / Market */}
-            <View style={styles.orderTypes}>
-                {(['limit', 'market'] as OrderType[]).map((type) => {
-                    const active = orderType === type;
+            <UnderlineTabs
+                tabs={ORDER_TYPE_TABS}
+                value={orderType}
+                onChange={handleOrderTypeChange}
+                style={styles.orderTypes}
+            />
 
-                    return (
-                        <Pressable
-                            key={type}
-                            style={[styles.tab, active && styles.tabActive]}
-                            onPress={() => {
-                                setOrderType(type);
-                                setError('');
-                            }}
-                        >
-                            <Text
-                                style={
-                                    active ? styles.activeText : styles.inactiveText
-                                }
+            <View style={styles.fields}>
+                {orderType === 'limit' && (
+                    <TicketField
+                        label="Price"
+                        value={price}
+                        onChangeText={handlePriceChange}
+                        unit="USD"
+                        labelAccessory={
+                            <Pressable
+                                onPress={() => handlePriceChange(String(lastPrice))}
+                                hitSlop={8}
+                                accessibilityRole="button"
+                                accessibilityLabel="Use last price"
                             >
-                                {type === 'limit' ? 'Limit' : 'Market'}
-                            </Text>
-                        </Pressable>
-                    );
-                })}
-            </View>
-
-            {orderType === 'limit' && (
-                <View style={styles.inputContainer}>
-                    <Text style={styles.label}>Price</Text>
-
-                    <View style={styles.inputWrapper}>
-                        <TextInput
-                            value={price}
-                            onChangeText={(value) => {
-                                setPrice(value);
-                                setError('');
-                            }}
-                            placeholder="0.00"
-                            placeholderTextColor={Colors.textTertiary}
-                            keyboardType="decimal-pad"
-                            style={styles.input}
-                        />
-                        <Text style={styles.inputSuffix}>USD</Text>
-                    </View>
-                </View>
-            )}
-
-            {/* Quantity */}
-            <View style={styles.inputContainer}>
-                <Text style={styles.label}>Quantity</Text>
-
-                <View style={styles.inputWrapper}>
-                    <TextInput
-                        value={quantity}
-                        onChangeText={(value) => {
-                            setQuantity(value);
-                            setError('');
-                        }}
-                        placeholder="0.00"
-                        placeholderTextColor={Colors.textTertiary}
-                        keyboardType="decimal-pad"
-                        style={styles.input}
+                                <Text style={styles.lastPrice}>Last</Text>
+                            </Pressable>
+                        }
                     />
-                    <Text style={styles.inputSuffix}>
-                        {symbol.split('_')[0]}
-                    </Text>
-                </View>
+                )}
 
-                <View style={styles.presets}>
-                    {SIZE_PRESETS.map((preset) => (
-                        <Pressable
-                            key={preset}
-                            style={styles.preset}
-                            onPress={() => {
-                                setQuantity(String(preset));
-                                setError('');
-                            }}
-                        >
-                            <Text style={styles.presetText}>{preset}</Text>
-                        </Pressable>
-                    ))}
-                </View>
+                <TicketField
+                    label="Size"
+                    value={quantity}
+                    onChangeText={handleQuantityChange}
+                    unit={base}
+                    labelAccessory={
+                        orderValue !== undefined && (
+                            <Text style={styles.estimate}>≈ {usd(orderValue)}</Text>
+                        )
+                    }
+                />
             </View>
 
-            {/* Order value summary */}
+            <View style={styles.slider}>
+                <SizeSlider
+                    value={sizeFraction}
+                    onChange={handleSizeFraction}
+                    color={sideColor}
+                    disabled={maxQuantity <= 0}
+                />
+            </View>
+
             <View style={styles.summary}>
-                <Text style={styles.summaryLabel}>Order Value</Text>
-                <Text style={styles.summaryValue}>
-                    {orderValue !== undefined
-                        ? `$${orderValue.toLocaleString('en-US', {
-                            maximumFractionDigits: 2,
-                        })}`
-                        : '—'}
-                </Text>
+                <SummaryRow
+                    label="Margin required"
+                    value={marginRequired !== undefined ? usd(marginRequired) : '—'}
+                />
+                <SummaryRow label="Available" value={usd(available)} />
             </View>
 
             {error !== '' && <Text style={styles.error}>{error}</Text>}
 
-            <Pressable
-                style={({ pressed }) => [
-                    styles.placeOrderButton,
-                    { backgroundColor: buttonColor, opacity: pressed || submitting ? 0.6 : 1 },
-                ]}
+            <Button
+                title={`Place ${isLong ? 'long' : 'short'} order`}
+                variant={isLong ? 'long' : 'short'}
                 onPress={handlePlaceOrder}
-                disabled={submitting}
-                accessibilityRole="button"
-            >
-                <Text style={styles.placeOrderText}>
-                    {submitting ? 'Placing…' : `${isBuy ? 'Buy' : 'Sell'} ${symbol}`}
-                </Text>
-            </Pressable>
+                loading={submitting}
+                style={styles.submit}
+            />
         </BottomSheet>
     );
 }
 
+function SummaryRow({ label, value }: { label: string; value: string }) {
+    return (
+        <View style={styles.summaryRow}>
+            <Text style={styles.summaryLabel}>{label}</Text>
+            <Text style={styles.summaryValue}>{value}</Text>
+        </View>
+    );
+}
+
 const styles = StyleSheet.create({
-    segment: {
-        flexDirection: 'row',
-        padding: 4,
-        borderRadius: 12,
-        backgroundColor: Colors.surfaceElevated,
-    },
-
-    segmentItem: {
-        flex: 1,
-        paddingVertical: 10,
-        alignItems: 'center',
-        borderRadius: 9,
-    },
-
-    segmentItemActiveBuy: {
-        backgroundColor: Colors.buttonLong,
-    },
-
-    segmentItemActiveSell: {
-        backgroundColor: Colors.buttonShort,
-    },
-
-    segmentText: {
-        fontFamily: FontFamily.semibold,
-        fontSize: 14,
-        color: Colors.textSecondary,
-    },
-
-    segmentTextActive: {
-        color: Colors.onButton,
-    },
-
     orderTypes: {
-        flexDirection: 'row',
-        gap: 8,
-        marginTop: 18,
+        marginTop: Space.md,
     },
 
-    tab: {
-        paddingHorizontal: 14,
-        paddingVertical: 7,
-        borderRadius: 999,
-        backgroundColor: Colors.surfaceElevated,
+    fields: {
+        gap: Space.sm + 2,
+        marginTop: Space.lg,
     },
 
-    tabActive: {
-        backgroundColor: Colors.border,
+    lastPrice: {
+        fontFamily: FontFamily.monoMedium,
+        fontSize: 10,
+        letterSpacing: 0.9,
+        textTransform: 'uppercase',
+        color: Colors.accent,
     },
 
-    activeText: {
-        color: Colors.textPrimary,
-        fontFamily: FontFamily.semibold,
-        fontSize: 13,
-    },
-
-    inactiveText: {
-        color: Colors.textSecondary,
-        fontFamily: FontFamily.semibold,
-        fontSize: 13,
-    },
-
-    inputContainer: {
-        marginTop: 18,
-    },
-
-    label: {
-        marginBottom: 8,
-        color: Colors.textSecondary,
-        fontFamily: FontFamily.regular,
-        fontSize: 13,
-    },
-
-    inputWrapper: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        height: 50,
-        paddingHorizontal: 14,
-        borderRadius: 12,
-        borderWidth: 1,
-        borderColor: Colors.border,
-        backgroundColor: Colors.surfaceElevated,
-    },
-
-    input: {
-        flex: 1,
-        height: '100%',
-        color: Colors.textPrimary,
-        fontFamily: FontFamily.regular,
-        fontSize: 16,
-        fontVariant: ['tabular-nums'],
-    },
-
-    inputSuffix: {
-        marginLeft: 8,
+    estimate: {
+        ...Type.mono,
+        fontSize: 11,
         color: Colors.textTertiary,
-        fontFamily: FontFamily.semibold,
-        fontSize: 13,
     },
 
-    presets: {
-        flexDirection: 'row',
-        gap: 8,
-        marginTop: 10,
-    },
-
-    preset: {
-        flex: 1,
-        paddingVertical: 8,
-        alignItems: 'center',
-        borderRadius: 8,
-        backgroundColor: Colors.surfaceElevated,
-    },
-
-    presetText: {
-        color: Colors.textSecondary,
-        fontFamily: FontFamily.semibold,
-        fontSize: 12,
+    slider: {
+        marginTop: Space.lg,
     },
 
     summary: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        marginTop: 18,
-        paddingTop: 14,
+        marginTop: Space.lg,
+        paddingTop: Space.sm,
         borderTopWidth: 1,
         borderTopColor: Colors.border,
     },
 
+    summaryRow: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        paddingVertical: 5,
+    },
+
     summaryLabel: {
-        color: Colors.textSecondary,
-        fontFamily: FontFamily.regular,
+        ...Type.body,
         fontSize: 13,
+        color: Colors.textSecondary,
     },
 
     summaryValue: {
+        ...Type.body,
+        fontSize: 13,
         color: Colors.textPrimary,
-        fontFamily: FontFamily.semibold,
-        fontSize: 15,
-        fontVariant: ['tabular-nums'],
     },
 
     error: {
-        marginTop: 10,
+        ...Type.small,
+        marginTop: Space.md,
         color: Colors.negative,
-        fontFamily: FontFamily.regular,
-        fontSize: 13,
     },
 
-    placeOrderButton: {
-        marginTop: 18,
-        paddingVertical: 15,
-        alignItems: 'center',
-        borderRadius: 12,
-    },
-
-    placeOrderText: {
-        color: Colors.onButton,
-        fontFamily: FontFamily.semibold,
-        fontSize: 16,
+    submit: {
+        marginTop: Space.lg,
     },
 });

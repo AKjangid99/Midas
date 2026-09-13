@@ -113,7 +113,7 @@ export type OrderFill = {
     createdAt: string;
 };
 
-// TODO: the form has no leverage selector yet, so orders go out at 1x.
+// Fallbacks for callers that don't pass leverage / slippage explicitly.
 const DEFAULT_LEVERAGE = 1;
 const DEFAULT_SLIPPAGE = 1;
 

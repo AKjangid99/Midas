@@ -15,12 +15,14 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Colors, FontFamily } from '@/theme/theme';
+import { X } from 'lucide-react-native';
+
+import { Colors, Radius, Space, Type } from '@/theme/theme';
 
 // How much of the screen the sheet covers when fully expanded, and where it
 // rests when first opened. Both are fractions of the window height.
 const FULL_FRACTION = 0.92;
-const REST_FRACTION = 0.58;
+const DEFAULT_REST_FRACTION = 0.58;
 
 const SPRING = { damping: 22, stiffness: 220, mass: 0.6 } as const;
 
@@ -34,6 +36,12 @@ type BottomSheetProps = {
     visible: boolean;
     onClose: () => void;
     children: ReactNode;
+    /** Shown before the title, e.g. a coin avatar. */
+    leading?: ReactNode;
+    /** Shown between the title and the close button, e.g. a leverage chip. */
+    trailing?: ReactNode;
+    /** Fraction of the window height the sheet covers when it first opens. */
+    restFraction?: number;
 };
 
 /**
@@ -41,13 +49,21 @@ type BottomSheetProps = {
  * pan-to-dismiss. Shared by OrderForm and OrderBook so the slide-up
  * interaction feels identical everywhere it's used.
  */
-export default function BottomSheet({ title, visible, onClose, children }: BottomSheetProps) {
+export default function BottomSheet({
+    title,
+    visible,
+    onClose,
+    children,
+    leading,
+    trailing,
+    restFraction = DEFAULT_REST_FRACTION,
+}: BottomSheetProps) {
     const insets = useSafeAreaInsets();
     const { height: windowHeight } = useWindowDimensions();
 
     const sheetHeight = Math.round(windowHeight * FULL_FRACTION);
     // Distance the sheet sits below its fully expanded position when resting.
-    const restOffset = Math.max(sheetHeight - Math.round(windowHeight * REST_FRACTION), 0);
+    const restOffset = Math.max(sheetHeight - Math.round(windowHeight * restFraction), 0);
 
     // Kept mounted through the closing animation so the sheet slides out
     // instead of vanishing the moment `visible` flips to false.
@@ -121,7 +137,9 @@ export default function BottomSheet({ title, visible, onClose, children }: Botto
                             <View style={styles.grabber} />
 
                             <View style={styles.header}>
+                                {leading}
                                 <Text style={styles.title}>{title}</Text>
+                                {trailing}
 
                                 <Pressable
                                     onPress={onClose}
@@ -129,7 +147,7 @@ export default function BottomSheet({ title, visible, onClose, children }: Botto
                                     accessibilityRole="button"
                                     accessibilityLabel="Close"
                                 >
-                                    <Text style={styles.close}>✕</Text>
+                                    <X size={20} strokeWidth={1.5} color={Colors.textSecondary} />
                                 </Pressable>
                             </View>
                         </View>
@@ -169,13 +187,13 @@ const styles = StyleSheet.create({
         left: 0,
         right: 0,
         bottom: 0,
-        paddingHorizontal: 16,
-        paddingTop: 8,
-        borderTopLeftRadius: 20,
-        borderTopRightRadius: 20,
+        paddingHorizontal: Space.xl,
+        paddingTop: Space.sm + 2,
+        borderTopLeftRadius: Radius.xl + 8,
+        borderTopRightRadius: Radius.xl + 8,
         backgroundColor: Colors.surface,
         borderTopWidth: 1,
-        borderColor: Colors.border,
+        borderColor: Colors.borderStrong,
     },
 
     dragArea: {
@@ -184,29 +202,23 @@ const styles = StyleSheet.create({
 
     grabber: {
         alignSelf: 'center',
-        width: 40,
+        width: 38,
         height: 4,
-        borderRadius: 999,
-        backgroundColor: Colors.border,
+        borderRadius: Radius.full,
+        backgroundColor: Colors.surface3,
     },
 
     header: {
         flexDirection: 'row',
         alignItems: 'center',
-        justifyContent: 'space-between',
-        marginTop: 12,
-        marginBottom: 16,
+        gap: Space.sm + 2,
+        marginTop: Space.lg,
+        marginBottom: Space.lg,
     },
 
     title: {
+        ...Type.title,
+        flex: 1,
         color: Colors.textPrimary,
-        fontFamily: FontFamily.semibold,
-        fontSize: 17,
-    },
-
-    close: {
-        color: Colors.textSecondary,
-        fontFamily: FontFamily.semibold,
-        fontSize: 16,
     },
 });

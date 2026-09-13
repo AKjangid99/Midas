@@ -12,7 +12,7 @@ import TradeHeader from '@/components/trade/tradeHeader';
 import Button from '@/components/ui/button';
 
 import { useMarkets } from '@/contexts/markets';
-import { usePortfolio } from '@/contexts/portfolio';
+import { usePortfolio, usePortfolioPolling } from '@/contexts/portfolio';
 import { useOrderBook } from '@/hooks/use-orderbook';
 import { marketChange } from '@/lib/format';
 import { Colors, Space, Type } from '@/theme/theme';
@@ -23,7 +23,9 @@ const MIN_CHART_HEIGHT = 200;
 export default function TradeScreen() {
   const { symbol } = useLocalSearchParams<{ symbol?: string }>();
   const { find, loading, toggleFavorite } = useMarkets();
-  const { placeOrder } = usePortfolio();
+  const { placeOrder, balance } = usePortfolio();
+  // Keeps the free balance current for the order ticket's slider and summary.
+  usePortfolioPolling();
 
   const [formSide, setFormSide] = useState<OrderSide | null>(null);
   const [bookVisible, setBookVisible] = useState(false);
@@ -71,6 +73,7 @@ export default function TradeScreen() {
       <OrderForm
         symbol={market.symbol}
         lastPrice={market.price}
+        available={balance.available}
         visible={formSide !== null}
         initialSide={formSide ?? 'buy'}
         onClose={() => setFormSide(null)}
