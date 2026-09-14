@@ -9,7 +9,7 @@ import Button from '@/components/ui/button';
 import CoinAvatar from '@/components/ui/coinAvatar';
 import UnderlineTabs from '@/components/ui/underlineTabs';
 import type { NewOrder } from '@/lib/api';
-import { usd } from '@/lib/format';
+import { baseAsset, perpLabel, usd } from '@/lib/format';
 import { Colors, FontFamily, Space, Type } from '@/theme/theme';
 
 import BottomSheet from './bottomSheet';
@@ -73,7 +73,7 @@ export default function OrderForm({
         if (visible) setSide(initialSide);
     }, [visible, initialSide]);
 
-    const base = symbol.split('_')[0];
+    const base = baseAsset(symbol);
     const isLong = side === 'buy';
     const sideColor = isLong ? Colors.positive : Colors.negative;
 
@@ -197,7 +197,7 @@ export default function OrderForm({
 
     return (
         <BottomSheet
-            title={`${base}-PERP`}
+            title={perpLabel(symbol)}
             visible={visible}
             onClose={handleDismiss}
             restFraction={SHEET_REST_FRACTION}

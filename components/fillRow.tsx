@@ -1,7 +1,9 @@
 import { StyleSheet, Text, View } from 'react-native';
 
+import CoinAvatar from '@/components/ui/coinAvatar';
+import { baseAsset, formatPrice, perpLabel, usd } from '@/lib/format';
 import { Fill } from '@/lib/types';
-import { Colors, FontFamily } from '@/theme/theme';
+import { Colors, Space, Type } from '@/theme/theme';
 
 type FillRowProps = {
     fill: Fill;
@@ -18,57 +20,30 @@ function formatTime(timestamp: string) {
     });
 }
 
+/** One executed trade: market, side and time on the left; price and size on the right. */
 export default function FillRow({ fill }: FillRowProps) {
-    const isBuy = fill.side === 'buy';
-    const value = fill.price * fill.quantity;
+    const base = baseAsset(fill.symbol);
+    const isLong = fill.side === 'buy';
 
     return (
-        <View style={styles.container}>
-            <View style={styles.left}>
-                <View style={styles.headingRow}>
-                    <View
-                        style={[
-                            styles.sidePill,
-                            isBuy ? styles.buyPill : styles.sellPill,
-                        ]}
-                    >
-                        <Text
-                            style={[
-                                styles.sideText,
-                                isBuy ? styles.positive : styles.negative,
-                            ]}
-                        >
-                            {isBuy ? 'BUY' : 'SELL'}
-                        </Text>
-                    </View>
+        <View style={styles.row}>
+            <CoinAvatar symbol={base} size={30} />
 
-                    <Text style={styles.symbol}>{fill.symbol}</Text>
-
-                    <View style={styles.rolePill}>
-                        <Text style={styles.roleText}>
-                            {fill.role.toUpperCase()}
-                        </Text>
-                    </View>
-                </View>
-
+            <View style={styles.info}>
+                <Text style={styles.symbol}>{perpLabel(fill.symbol)}</Text>
                 <Text style={styles.meta}>
+                    <Text style={{ color: isLong ? Colors.positive : Colors.negative }}>
+                        {isLong ? 'Long' : 'Short'}
+                    </Text>
+                    {' · '}
                     {formatTime(fill.timestamp)}
                 </Text>
             </View>
 
             <View style={styles.right}>
-                <Text style={styles.price}>
-                    $
-                    {fill.price.toLocaleString('en-US', {
-                        minimumFractionDigits: 2,
-                        maximumFractionDigits: 2,
-                    })}
-                </Text>
+                <Text style={styles.price}>{formatPrice(fill.price)}</Text>
                 <Text style={styles.meta}>
-                    {fill.quantity} · $
-                    {value.toLocaleString('en-US', {
-                        maximumFractionDigits: 0,
-                    })}
+                    {fill.quantity} {base} · {usd(fill.price * fill.quantity, 0)}
                 </Text>
             </View>
         </View>
@@ -76,72 +51,27 @@ export default function FillRow({ fill }: FillRowProps) {
 }
 
 const styles = StyleSheet.create({
-    container: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        marginBottom: 10,
-        padding: 14,
-        borderRadius: 14,
-        borderWidth: 1,
-        borderColor: Colors.border,
-        backgroundColor: Colors.surface,
-    },
-
-    left: {
-        flexShrink: 1,
-    },
-
-    headingRow: {
+    row: {
         flexDirection: 'row',
         alignItems: 'center',
-        gap: 8,
+        gap: Space.md,
+        paddingVertical: Space.md,
+        borderBottomWidth: 1,
+        borderBottomColor: Colors.border,
     },
 
-    sidePill: {
-        paddingHorizontal: 7,
-        paddingVertical: 3,
-        borderRadius: 6,
-    },
-
-    buyPill: {
-        backgroundColor: Colors.positiveSoft,
-    },
-
-    sellPill: {
-        backgroundColor: Colors.negativeSoft,
-    },
-
-    sideText: {
-        fontFamily: FontFamily.semibold,
-        fontSize: 10,
-        letterSpacing: 0.5,
-    },
-
-    positive: {
-        color: Colors.positive,
-    },
-
-    negative: {
-        color: Colors.negative,
+    info: {
+        flex: 1,
     },
 
     symbol: {
-        fontFamily: FontFamily.semibold,
-        fontSize: 15,
+        ...Type.bodyLg,
         color: Colors.textPrimary,
     },
 
-    rolePill: {
-        paddingHorizontal: 6,
-        paddingVertical: 2,
-        borderRadius: 6,
-        backgroundColor: Colors.surfaceElevated,
-    },
-
-    roleText: {
-        fontFamily: FontFamily.semibold,
-        fontSize: 9,
-        letterSpacing: 0.5,
+    meta: {
+        ...Type.small,
+        marginTop: 3,
         color: Colors.textTertiary,
     },
 
@@ -150,17 +80,7 @@ const styles = StyleSheet.create({
     },
 
     price: {
-        fontFamily: FontFamily.semibold,
-        fontSize: 15,
+        ...Type.bodyMedium,
         color: Colors.textPrimary,
-        fontVariant: ['tabular-nums'],
-    },
-
-    meta: {
-        marginTop: 6,
-        fontFamily: FontFamily.regular,
-        fontSize: 12,
-        color: Colors.textSecondary,
-        fontVariant: ['tabular-nums'],
     },
 });

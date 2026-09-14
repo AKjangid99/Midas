@@ -1,7 +1,10 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import CoinAvatar from '@/components/ui/coinAvatar';
+import EmptyState from '@/components/ui/emptyState';
+import { baseAsset, formatPrice, perpLabel } from '@/lib/format';
 import { Order } from '@/lib/types';
-import { Colors, FontFamily } from '@/theme/theme';
+import { Colors, Radius, Space, Type } from '@/theme/theme';
 
 type OpenOrdersProps = {
     orders: Order[];
@@ -9,226 +12,124 @@ type OpenOrdersProps = {
 };
 
 export default function OpenOrders({ orders, onCancel }: OpenOrdersProps) {
-    return (
-        <View style={styles.container}>
-            <View style={styles.titleRow}>
-                <Text style={styles.title}>Open Orders</Text>
+    if (orders.length === 0) {
+        return <EmptyState title="No open orders" hint="Orders you place will appear here." />;
+    }
 
-                {orders.length > 0 && (
-                    <View style={styles.countPill}>
-                        <Text style={styles.countText}>{orders.length}</Text>
-                    </View>
-                )}
+    return (
+        <View>
+            {orders.map((order) => (
+                <OrderRow key={order.id} order={order} onCancel={onCancel} />
+            ))}
+        </View>
+    );
+}
+
+type OrderRowProps = {
+    order: Order;
+    onCancel?: (order: Order) => void;
+};
+
+function OrderRow({ order, onCancel }: OrderRowProps) {
+    const base = baseAsset(order.symbol);
+    const isLong = order.side === 'buy';
+    // Only resting orders with a price can be cancelled by the backend.
+    const cancellable = onCancel !== undefined && order.price !== undefined;
+
+    return (
+        <View style={styles.row}>
+            <CoinAvatar symbol={base} size={30} />
+
+            <View style={styles.info}>
+                <Text style={styles.symbol}>{perpLabel(order.symbol)}</Text>
+                <Text style={styles.meta}>
+                    <Text style={{ color: isLong ? Colors.positive : Colors.negative }}>
+                        {isLong ? 'Long' : 'Short'}
+                    </Text>
+                    {' · '}
+                    {order.orderType}
+                    {order.price !== undefined && ` @ ${formatPrice(order.price)}`}
+                </Text>
             </View>
 
-            {orders.length === 0 ? (
-                <View style={styles.emptyState}>
-                    <Text style={styles.empty}>No open orders</Text>
-                    <Text style={styles.emptyHint}>
-                        Orders you place will appear here.
-                    </Text>
-                </View>
-            ) : (
-                orders.map((order) => {
-                    const isBuy = order.side === 'buy';
+            <View style={styles.right}>
+                <Text style={styles.quantity}>
+                    {order.quantity} {base}
+                </Text>
 
-                    return (
-                        <View key={order.id} style={styles.order}>
-                            {/* Left */}
-                            <View style={styles.left}>
-                                <View style={styles.headingRow}>
-                                    <View
-                                        style={[
-                                            styles.sidePill,
-                                            isBuy ? styles.buyPill : styles.sellPill,
-                                        ]}
-                                    >
-                                        <Text
-                                            style={[
-                                                styles.sideText,
-                                                isBuy ? styles.buyText : styles.sellText,
-                                            ]}
-                                        >
-                                            {order.side.toUpperCase()}
-                                        </Text>
-                                    </View>
-
-                                    <Text style={styles.symbol}>{order.symbol}</Text>
-                                </View>
-
-                                <Text style={styles.details}>
-                                    {order.orderType.toUpperCase()} ·{' '}
-                                    {order.price !== undefined
-                                        ? `$${order.price.toLocaleString('en-US')}`
-                                        : 'Market price'}
-                                </Text>
-                            </View>
-
-                            {/* Right */}
-                            <View style={styles.right}>
-                                <Text style={styles.quantity}>{order.quantity}</Text>
-                                <Text style={styles.status}>
-                                    {order.status.toUpperCase()}
-                                </Text>
-
-                                {onCancel && order.price !== undefined && (
-                                    <Pressable
-                                        onPress={() => onCancel(order)}
-                                        hitSlop={8}
-                                        accessibilityRole="button"
-                                    >
-                                        <Text style={styles.cancel}>Cancel</Text>
-                                    </Pressable>
-                                )}
-                            </View>
-                        </View>
-                    );
-                })
-            )}
+                {cancellable ? (
+                    <Pressable
+                        style={({ pressed }) => [styles.cancel, pressed && styles.cancelPressed]}
+                        onPress={() => onCancel(order)}
+                        hitSlop={6}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Cancel ${perpLabel(order.symbol)} order`}
+                    >
+                        <Text style={styles.cancelText}>Cancel</Text>
+                    </Pressable>
+                ) : (
+                    <Text style={styles.status}>{order.status}</Text>
+                )}
+            </View>
         </View>
     );
 }
 
 const styles = StyleSheet.create({
-    container: {
-        marginTop: 20,
-    },
-
-    titleRow: {
+    row: {
         flexDirection: 'row',
         alignItems: 'center',
-        gap: 8,
-        marginBottom: 12,
+        gap: Space.md,
+        paddingVertical: Space.md,
+        borderBottomWidth: 1,
+        borderBottomColor: Colors.border,
     },
 
-    title: {
-        fontFamily: FontFamily.semibold,
-        fontSize: 16,
-        color: Colors.textPrimary,
-    },
-
-    countPill: {
-        minWidth: 22,
-        paddingHorizontal: 7,
-        paddingVertical: 2,
-        borderRadius: 999,
-        alignItems: 'center',
-        backgroundColor: Colors.surfaceElevated,
-    },
-
-    countText: {
-        color: Colors.textSecondary,
-        fontFamily: FontFamily.semibold,
-        fontSize: 12,
-    },
-
-    emptyState: {
-        padding: 24,
-        alignItems: 'center',
-        borderRadius: 16,
-        borderWidth: 1,
-        borderColor: Colors.border,
-        backgroundColor: Colors.surface,
-    },
-
-    empty: {
-        color: Colors.textSecondary,
-        fontFamily: FontFamily.semibold,
-        fontSize: 14,
-    },
-
-    emptyHint: {
-        marginTop: 4,
-        color: Colors.textTertiary,
-        fontFamily: FontFamily.regular,
-        fontSize: 12,
-    },
-
-    order: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        marginBottom: 10,
-        padding: 14,
-        borderRadius: 14,
-        borderWidth: 1,
-        borderColor: Colors.border,
-        backgroundColor: Colors.surface,
-    },
-
-    left: {
-        flexShrink: 1,
-    },
-
-    headingRow: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 8,
-    },
-
-    sidePill: {
-        paddingHorizontal: 7,
-        paddingVertical: 3,
-        borderRadius: 6,
-    },
-
-    buyPill: {
-        backgroundColor: Colors.positiveSoft,
-    },
-
-    sellPill: {
-        backgroundColor: Colors.negativeSoft,
-    },
-
-    sideText: {
-        fontFamily: FontFamily.semibold,
-        fontSize: 10,
-        letterSpacing: 0.5,
-    },
-
-    buyText: {
-        color: Colors.positive,
-    },
-
-    sellText: {
-        color: Colors.negative,
+    info: {
+        flex: 1,
     },
 
     symbol: {
+        ...Type.bodyLg,
         color: Colors.textPrimary,
-        fontFamily: FontFamily.semibold,
-        fontSize: 15,
     },
 
-    details: {
-        marginTop: 6,
-        fontFamily: FontFamily.regular,
-        fontSize: 12,
-        color: Colors.textSecondary,
+    meta: {
+        ...Type.small,
+        marginTop: 3,
+        color: Colors.textTertiary,
+        textTransform: 'capitalize',
     },
 
     right: {
         alignItems: 'flex-end',
+        gap: Space.xs + 2,
     },
 
     quantity: {
+        ...Type.bodyMedium,
         color: Colors.textPrimary,
-        fontFamily: FontFamily.semibold,
-        fontSize: 15,
-        fontVariant: ['tabular-nums'],
-    },
-
-    status: {
-        marginTop: 4,
-        color: Colors.textTertiary,
-        fontFamily: FontFamily.regular,
-        fontSize: 10,
-        letterSpacing: 0.5,
     },
 
     cancel: {
-        marginTop: 8,
-        color: Colors.negative,
-        fontFamily: FontFamily.semibold,
-        fontSize: 12,
+        paddingHorizontal: Space.sm + 2,
+        paddingVertical: 3,
+        borderRadius: Radius.sm - 2,
+        borderWidth: 1,
+        borderColor: Colors.borderStrong,
+    },
+
+    cancelPressed: {
+        backgroundColor: Colors.surface3,
+    },
+
+    cancelText: {
+        ...Type.caption,
+        color: Colors.textSecondary,
+    },
+
+    status: {
+        ...Type.label,
+        color: Colors.textTertiary,
     },
 });

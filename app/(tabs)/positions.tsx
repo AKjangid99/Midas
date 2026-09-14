@@ -1,72 +1,25 @@
 import { useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import FillRow from '@/components/fillRow';
 import OpenOrders from '@/components/openOrders';
+import EquityHero from '@/components/portfolio/equityHero';
 import PositionCard from '@/components/positionCard';
+import EmptyState from '@/components/ui/emptyState';
+import UnderlineTabs from '@/components/ui/underlineTabs';
 
 import { usePortfolio, usePortfolioPolling } from '@/contexts/portfolio';
-import { usd } from '@/lib/format';
 import { Order, Position } from '@/lib/types';
-import { Colors, FontFamily } from '@/theme/theme';
+import { Colors, Space, Type } from '@/theme/theme';
 
 type Tab = 'positions' | 'orders' | 'fills';
 
-const TABS: { key: Tab; label: string }[] = [
-  { key: 'positions', label: 'Positions' },
-  { key: 'orders', label: 'Orders' },
-  { key: 'fills', label: 'Fills' },
-];
-
-function Summary() {
-  const { summary } = usePortfolio();
-  const { equity, unrealised, marginUsed, notional, freeMargin } = summary;
-  const inProfit = unrealised >= 0;
-
-  return (
-    <View style={styles.summary}>
-      <Text style={styles.summaryLabel}>Account Equity</Text>
-      <Text style={styles.summaryValue}>{usd(equity)}</Text>
-
-      <Text
-        style={[
-          styles.summaryPnl,
-          inProfit ? styles.positive : styles.negative,
-        ]}
-      >
-        {inProfit ? '+' : '-'}
-        {usd(Math.abs(unrealised))} unrealised
-      </Text>
-
-      <View style={styles.summaryRow}>
-        <View style={styles.summaryStat}>
-          <Text style={styles.statLabel}>Margin Used</Text>
-          <Text style={styles.statValue}>{usd(marginUsed, 0)}</Text>
-        </View>
-
-        <View style={styles.summaryStat}>
-          <Text style={styles.statLabel}>Notional</Text>
-          <Text style={styles.statValue}>{usd(notional, 0)}</Text>
-        </View>
-
-        <View style={styles.summaryStat}>
-          <Text style={styles.statLabel}>Free Margin</Text>
-          <Text style={styles.statValue}>{usd(freeMargin, 0)}</Text>
-        </View>
-      </View>
-    </View>
-  );
-}
-
-function Empty({ title, hint }: { title: string; hint: string }) {
-  return (
-    <View style={styles.emptyState}>
-      <Text style={styles.empty}>{title}</Text>
-      <Text style={styles.emptyHint}>{hint}</Text>
-    </View>
-  );
-}
+const TAB_LABELS: Record<Tab, string> = {
+  positions: 'Positions',
+  orders: 'Orders',
+  fills: 'Fills',
+};
 
 function showError(title: string, error: unknown) {
   Alert.alert(title, error instanceof Error ? error.message : 'Something went wrong.');
@@ -75,7 +28,7 @@ function showError(title: string, error: unknown) {
 export default function PositionsScreen() {
   usePortfolioPolling();
 
-  const { positions, orders, fills, closePosition, cancelOrder } = usePortfolio();
+  const { summary, positions, orders, fills, closePosition, cancelOrder } = usePortfolio();
   const [tab, setTab] = useState<Tab>('positions');
 
   const handleClose = (position: Position) =>
@@ -90,62 +43,29 @@ export default function PositionsScreen() {
     fills: fills.length,
   };
 
+  const tabs = (Object.keys(TAB_LABELS) as Tab[]).map((key) => ({
+    key,
+    label: `${TAB_LABELS[key]} ${counts[key]}`,
+  }));
+
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
-      <ScrollView
-        contentContainerStyle={styles.content}
-        showsVerticalScrollIndicator={false}
-      >
+      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <Text style={styles.title}>Portfolio</Text>
 
-        <Summary />
+        <EquityHero summary={summary} />
 
-        {/* Tabs */}
-        <View style={styles.tabBar}>
-          {TABS.map((item) => {
-            const active = item.key === tab;
+        <UnderlineTabs tabs={tabs} value={tab} onChange={setTab} style={styles.tabs} />
 
-            return (
-              <Pressable
-                key={item.key}
-                style={[styles.tab, active && styles.tabActive]}
-                onPress={() => setTab(item.key)}
-                accessibilityRole="button"
-                accessibilityState={{ selected: active }}
-              >
-                <Text
-                  style={[styles.tabText, active && styles.tabTextActive]}
-                >
-                  {item.label} ({counts[item.key]})
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
-
-        {tab === 'positions' &&
-          (positions.length === 0 ? (
-            <Empty
-              title="No open positions"
-              hint="Positions you open will show up here."
-            />
-          ) : (
-            positions.map((position) => (
-              <PositionCard
-                key={position.id}
-                position={position}
-                onClose={handleClose}
-              />
-            ))
-          ))}
-
-        {tab === 'orders' && (
-          <OpenOrders orders={orders} onCancel={handleCancel} />
+        {tab === 'positions' && (
+          <PositionList positions={positions} onClose={handleClose} />
         )}
+
+        {tab === 'orders' && <OpenOrders orders={orders} onCancel={handleCancel} />}
 
         {tab === 'fills' &&
           (fills.length === 0 ? (
-            <Empty
+            <EmptyState
               title="No fills yet"
               hint="Trades you execute this session will be listed here."
             />
@@ -157,6 +77,25 @@ export default function PositionsScreen() {
   );
 }
 
+type PositionListProps = {
+  positions: Position[];
+  onClose: (position: Position) => void;
+};
+
+function PositionList({ positions, onClose }: PositionListProps) {
+  if (positions.length === 0) {
+    return <EmptyState title="No open positions" hint="Positions you open will show up here." />;
+  }
+
+  return (
+    <View style={styles.positionList}>
+      {positions.map((position) => (
+        <PositionCard key={position.id} position={position} onClose={onClose} />
+      ))}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
@@ -164,131 +103,23 @@ const styles = StyleSheet.create({
   },
 
   content: {
-    paddingHorizontal: 16,
-    paddingTop: 8,
-    paddingBottom: 32,
+    paddingHorizontal: Space.xl,
+    paddingTop: Space.sm,
+    paddingBottom: Space.xxxl,
   },
 
   title: {
-    fontFamily: FontFamily.semibold,
-    fontSize: 28,
+    ...Type.h1,
     color: Colors.textPrimary,
+    marginBottom: Space.xl,
   },
 
-  summary: {
-    marginTop: 16,
-    padding: 16,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    backgroundColor: Colors.surface,
+  tabs: {
+    marginTop: Space.xxl,
+    marginBottom: Space.md,
   },
 
-  summaryLabel: {
-    fontFamily: FontFamily.regular,
-    fontSize: 12,
-    color: Colors.textTertiary,
-  },
-
-  summaryValue: {
-    marginTop: 6,
-    fontFamily: FontFamily.semibold,
-    fontSize: 30,
-    color: Colors.textPrimary,
-    fontVariant: ['tabular-nums'],
-  },
-
-  summaryPnl: {
-    marginTop: 4,
-    fontFamily: FontFamily.semibold,
-    fontSize: 13,
-    fontVariant: ['tabular-nums'],
-  },
-
-  positive: {
-    color: Colors.positive,
-  },
-
-  negative: {
-    color: Colors.negative,
-  },
-
-  summaryRow: {
-    flexDirection: 'row',
-    marginTop: 16,
-    paddingTop: 14,
-    borderTopWidth: 1,
-    borderTopColor: Colors.border,
-  },
-
-  summaryStat: {
-    flex: 1,
-  },
-
-  statLabel: {
-    fontFamily: FontFamily.regular,
-    fontSize: 11,
-    color: Colors.textTertiary,
-  },
-
-  statValue: {
-    marginTop: 4,
-    fontFamily: FontFamily.semibold,
-    fontSize: 13,
-    color: Colors.textPrimary,
-    fontVariant: ['tabular-nums'],
-  },
-
-  tabBar: {
-    flexDirection: 'row',
-    gap: 8,
-    marginTop: 20,
-    marginBottom: 16,
-    padding: 4,
-    borderRadius: 12,
-    backgroundColor: Colors.surface,
-  },
-
-  tab: {
-    flex: 1,
-    paddingVertical: 9,
-    alignItems: 'center',
-    borderRadius: 9,
-  },
-
-  tabActive: {
-    backgroundColor: Colors.surfaceElevated,
-  },
-
-  tabText: {
-    fontFamily: FontFamily.semibold,
-    fontSize: 13,
-    color: Colors.textSecondary,
-  },
-
-  tabTextActive: {
-    color: Colors.textPrimary,
-  },
-
-  emptyState: {
-    padding: 24,
-    alignItems: 'center',
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    backgroundColor: Colors.surface,
-  },
-
-  empty: {
-    fontFamily: FontFamily.semibold,
-    fontSize: 14,
-    color: Colors.textSecondary,
-  },
-
-  emptyHint: {
-    marginTop: 4,
-    fontFamily: FontFamily.regular,
-    fontSize: 12,
-    color: Colors.textTertiary,
+  positionList: {
+    gap: Space.sm + 2,
   },
 });

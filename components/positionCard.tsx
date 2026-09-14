@@ -1,173 +1,143 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
-import { usd } from '@/lib/format';
-import { positionNotional, positionPnlPercent } from '@/lib/portfolio';
+import Button from '@/components/ui/button';
+import Card from '@/components/ui/card';
+import CoinAvatar from '@/components/ui/coinAvatar';
+import { baseAsset, formatPrice, perpLabel, usd } from '@/lib/format';
+import { liquidationDistancePercent, positionPnlPercent } from '@/lib/portfolio';
 import { Position } from '@/lib/types';
-import { Colors, FontFamily } from '@/theme/theme';
+import { Colors, Radius, Space, Type } from '@/theme/theme';
+
+// A position this far (or further) from liquidation shows a full safety bar.
+const SAFE_DISTANCE_PERCENT = 33;
+// Closer than this, the bar turns red.
+const DANGER_DISTANCE_PERCENT = 10;
 
 type PositionCardProps = {
     position: Position;
     onClose?: (position: Position) => void;
 };
 
-function Metric({ label, value }: { label: string; value: string }) {
+export default function PositionCard({ position, onClose }: PositionCardProps) {
+    const base = baseAsset(position.symbol);
+    const isLong = position.side === 'long';
+
+    const pnl = position.unrealisedPnl;
+    const inProfit = pnl >= 0;
+    const pnlColor = inProfit ? Colors.positive : Colors.negative;
+    const sign = inProfit ? '+' : '−';
+
+    return (
+        <Card style={styles.card}>
+            <View style={styles.header}>
+                <CoinAvatar symbol={base} size={30} />
+
+                <View style={styles.identity}>
+                    <Text style={styles.symbol}>{perpLabel(position.symbol)}</Text>
+                    <Text style={[styles.side, { color: isLong ? Colors.positive : Colors.negative }]}>
+                        {position.side}
+                    </Text>
+                </View>
+
+                <View style={styles.pnlBlock}>
+                    <Text style={[styles.pnl, { color: pnlColor }]}>
+                        {sign}
+                        {usd(Math.abs(pnl))}
+                    </Text>
+                    <Text style={[styles.roe, { color: pnlColor }]}>
+                        {sign}
+                        {Math.abs(positionPnlPercent(position)).toFixed(2)}% ROE
+                    </Text>
+                </View>
+            </View>
+
+            <View style={styles.metrics}>
+                <Metric label="Size" value={`${position.size} ${base}`} />
+                <Metric label="Entry" value={formatPrice(position.entryPrice)} />
+                <Metric label="Mark" value={formatPrice(position.markPrice)} />
+                <Metric label="Liq." value={formatPrice(position.liquidationPrice)} highlight />
+            </View>
+
+            <LiquidationBar distancePercent={liquidationDistancePercent(position)} />
+
+            {onClose && (
+                <Button
+                    title="Close position"
+                    variant="ghost"
+                    height={36}
+                    onPress={() => onClose(position)}
+                    style={styles.closeButton}
+                />
+            )}
+        </Card>
+    );
+}
+
+type MetricProps = {
+    label: string;
+    value: string;
+    /** Draws the value in the accent colour (used for the liquidation price). */
+    highlight?: boolean;
+};
+
+function Metric({ label, value, highlight = false }: MetricProps) {
     return (
         <View style={styles.metric}>
             <Text style={styles.metricLabel}>{label}</Text>
-            <Text style={styles.metricValue}>{value}</Text>
+            <Text
+                style={[styles.metricValue, highlight && styles.metricHighlight]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+            >
+                {value}
+            </Text>
         </View>
     );
 }
 
-export default function PositionCard({ position, onClose }: PositionCardProps) {
-    const isLong = position.side === 'long';
-    const pnl = position.unrealisedPnl;
-    const pnlPercent = positionPnlPercent(position);
-    const inProfit = pnl >= 0;
-    const sign = inProfit ? '+' : '-';
-
-    // How close the mark is to liquidation, as a 0–1 fraction of the distance
-    // from entry to the liquidation price. Drives the risk bar.
-    const liquidationRange = Math.abs(position.entryPrice - position.liquidationPrice);
-    const distanceToLiquidation = Math.abs(position.markPrice - position.liquidationPrice);
-    const risk =
-        liquidationRange === 0
-            ? 0
-            : Math.min(1, Math.max(0, 1 - distanceToLiquidation / liquidationRange));
+function LiquidationBar({ distancePercent }: { distancePercent: number }) {
+    const fill = Math.min(distancePercent / SAFE_DISTANCE_PERCENT, 1);
+    const danger = distancePercent < DANGER_DISTANCE_PERCENT;
 
     return (
-        <View style={styles.container}>
-            {/* Header */}
-            <View style={styles.header}>
-                <View style={styles.identity}>
-                    <View
-                        style={[
-                            styles.sidePill,
-                            isLong ? styles.longPill : styles.shortPill,
-                        ]}
-                    >
-                        <Text
-                            style={[
-                                styles.sideText,
-                                isLong ? styles.positive : styles.negative,
-                            ]}
-                        >
-                            {position.side.toUpperCase()}
-                        </Text>
-                    </View>
-
-                    <Text style={styles.symbol}>{position.symbol}</Text>
-                </View>
-
-                <View style={styles.pnlBlock}>
-                    <Text
-                        style={[
-                            styles.pnl,
-                            inProfit ? styles.positive : styles.negative,
-                        ]}
-                    >
-                        {sign}
-                        {usd(Math.abs(pnl))}
-                    </Text>
-                    <Text
-                        style={[
-                            styles.pnlPercent,
-                            inProfit ? styles.positive : styles.negative,
-                        ]}
-                    >
-                        {sign}
-                        {Math.abs(pnlPercent).toFixed(2)}%
-                    </Text>
-                </View>
-            </View>
-
-            {/* Metrics */}
-            <View style={styles.metricsRow}>
-                <Metric label="Size" value={`${position.size} · ${usd(positionNotional(position), 0)}`} />
-                <Metric label="Entry" value={usd(position.entryPrice)} />
-                <Metric label="Mark" value={usd(position.markPrice)} />
-            </View>
-
-            <View style={styles.metricsRow}>
-                <Metric label="Liq. Price" value={usd(position.liquidationPrice)} />
-                <Metric label="Margin" value={usd(position.margin)} />
-            </View>
-
-            {/* Liquidation proximity */}
-            <View style={styles.riskTrack}>
+        <View style={styles.liqRow}>
+            <View style={styles.liqTrack}>
                 <View
                     style={[
-                        styles.riskFill,
-                        { width: `${Math.round(risk * 100)}%` },
-                        risk > 0.66 && styles.riskFillHigh,
+                        styles.liqFill,
+                        { width: `${fill * 100}%` },
+                        danger && styles.liqFillDanger,
                     ]}
                 />
             </View>
-
-            {onClose && (
-                <Pressable
-                    style={({ pressed }) => [
-                        styles.closeButton,
-                        pressed && styles.closeButtonPressed,
-                    ]}
-                    onPress={() => onClose(position)}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Close ${position.symbol} position`}
-                >
-                    <Text style={styles.closeText}>Close Position</Text>
-                </Pressable>
-            )}
+            <Text style={styles.liqLabel}>{distancePercent.toFixed(1)}% to liq.</Text>
         </View>
     );
 }
 
 const styles = StyleSheet.create({
-    container: {
-        marginBottom: 12,
-        padding: 16,
-        borderRadius: 16,
-        borderWidth: 1,
-        borderColor: Colors.border,
-        backgroundColor: Colors.surface,
+    card: {
+        padding: Space.lg,
     },
 
     header: {
         flexDirection: 'row',
-        alignItems: 'flex-start',
-        justifyContent: 'space-between',
+        alignItems: 'center',
+        gap: Space.sm + 2,
     },
 
     identity: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 8,
-        flexShrink: 1,
-    },
-
-    sidePill: {
-        paddingHorizontal: 7,
-        paddingVertical: 3,
-        borderRadius: 6,
-    },
-
-    longPill: {
-        backgroundColor: Colors.positiveSoft,
-    },
-
-    shortPill: {
-        backgroundColor: Colors.negativeSoft,
-    },
-
-    sideText: {
-        fontFamily: FontFamily.semibold,
-        fontSize: 10,
-        letterSpacing: 0.5,
+        flex: 1,
     },
 
     symbol: {
-        fontFamily: FontFamily.semibold,
-        fontSize: 16,
+        ...Type.bodyLg,
         color: Colors.textPrimary,
+    },
+
+    side: {
+        ...Type.label,
+        marginTop: 3,
     },
 
     pnlBlock: {
@@ -175,29 +145,19 @@ const styles = StyleSheet.create({
     },
 
     pnl: {
-        fontFamily: FontFamily.semibold,
+        ...Type.bodyLg,
         fontSize: 16,
-        fontVariant: ['tabular-nums'],
     },
 
-    pnlPercent: {
+    roe: {
+        ...Type.small,
         marginTop: 2,
-        fontFamily: FontFamily.semibold,
-        fontSize: 12,
-        fontVariant: ['tabular-nums'],
     },
 
-    positive: {
-        color: Colors.positive,
-    },
-
-    negative: {
-        color: Colors.negative,
-    },
-
-    metricsRow: {
+    metrics: {
         flexDirection: 'row',
-        marginTop: 14,
+        gap: Space.sm,
+        marginTop: Space.lg,
     },
 
     metric: {
@@ -205,54 +165,52 @@ const styles = StyleSheet.create({
     },
 
     metricLabel: {
-        fontFamily: FontFamily.regular,
-        fontSize: 11,
+        ...Type.label,
         color: Colors.textTertiary,
     },
 
     metricValue: {
-        marginTop: 4,
-        fontFamily: FontFamily.semibold,
+        ...Type.body,
         fontSize: 13,
+        marginTop: Space.xs + 1,
         color: Colors.textPrimary,
-        fontVariant: ['tabular-nums'],
     },
 
-    riskTrack: {
-        height: 4,
-        marginTop: 16,
-        borderRadius: 999,
+    metricHighlight: {
+        color: Colors.accent,
+    },
+
+    liqRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: Space.sm + 2,
+        marginTop: Space.lg,
+    },
+
+    liqTrack: {
+        flex: 1,
+        height: 3,
+        borderRadius: Radius.full,
         overflow: 'hidden',
-        backgroundColor: Colors.surfaceElevated,
+        backgroundColor: Colors.surface3,
     },
 
-    riskFill: {
+    liqFill: {
         height: '100%',
-        borderRadius: 999,
+        borderRadius: Radius.full,
         backgroundColor: Colors.accent,
     },
 
-    riskFillHigh: {
+    liqFillDanger: {
         backgroundColor: Colors.negative,
     },
 
+    liqLabel: {
+        ...Type.label,
+        color: Colors.textTertiary,
+    },
+
     closeButton: {
-        marginTop: 14,
-        paddingVertical: 11,
-        alignItems: 'center',
-        borderRadius: 10,
-        borderWidth: 1,
-        borderColor: Colors.border,
-        backgroundColor: Colors.surfaceElevated,
-    },
-
-    closeButtonPressed: {
-        opacity: 0.8,
-    },
-
-    closeText: {
-        fontFamily: FontFamily.semibold,
-        fontSize: 13,
-        color: Colors.textPrimary,
+        marginTop: Space.lg,
     },
 });

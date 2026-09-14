@@ -22,3 +22,10 @@ export function accountSummary(balance: Balance, positions: Position[]) {
         freeMargin: balance.available,
     };
 }
+
+/** How far the mark price is from liquidation, as a percent of the mark. */
+export function liquidationDistancePercent(position: Position) {
+    return position.markPrice > 0
+        ? (Math.abs(position.markPrice - position.liquidationPrice) / position.markPrice) * 100
+        : 0;
+}

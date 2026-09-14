@@ -41,3 +41,13 @@ export function formatChange(value: number) {
 export function marketChange(market: Pick<Market, 'price' | 'open'>) {
     return market.open > 0 ? ((market.price - market.open) / market.open) * 100 : 0;
 }
+
+/** "BTC_USDC" → "BTC". */
+export function baseAsset(symbol: string) {
+    return symbol.split('_')[0];
+}
+
+/** "BTC_USDC" → "BTC-PERP", how every market is labelled in the UI. */
+export function perpLabel(symbol: string) {
+    return `${baseAsset(symbol)}-PERP`;
+}
