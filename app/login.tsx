@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import {
-    ActivityIndicator,
     KeyboardAvoidingView,
     Platform,
     Pressable,
@@ -8,11 +7,13 @@ import {
     Text,
     TextInput,
     View,
+    type TextInputProps,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import Button from '@/components/ui/button';
 import { useAuth } from '@/contexts/auth';
-import { Colors, FontFamily } from '@/theme/theme';
+import { Colors, FontFamily, Radius, Space, Type } from '@/theme/theme';
 
 export default function LoginScreen() {
     const { signIn, signUp } = useAuth();
@@ -48,43 +49,43 @@ export default function LoginScreen() {
                 style={styles.container}
                 behavior={Platform.OS === 'ios' ? 'padding' : undefined}
             >
-                <Text style={styles.title}>{isSignUp ? 'Create account' : 'Sign in'}</Text>
+                <View style={styles.intro}>
+                    <Text style={styles.caption}>Perpetuals</Text>
+                    <Text style={styles.title}>{isSignUp ? 'Create account' : 'Sign in'}</Text>
+                    <Text style={styles.subtitle}>
+                        {isSignUp
+                            ? 'Pick a username and password to start trading.'
+                            : 'Welcome back. Sign in to continue trading.'}
+                    </Text>
+                </View>
 
-                <TextInput
+                <LabelledInput
+                    label="Username"
                     value={username}
                     onChangeText={setUsername}
-                    placeholder="Username"
-                    placeholderTextColor={Colors.textTertiary}
                     autoCapitalize="none"
                     autoCorrect={false}
-                    style={styles.input}
                 />
 
-                <TextInput
+                <LabelledInput
+                    label="Password"
                     value={password}
                     onChangeText={setPassword}
-                    placeholder="Password"
-                    placeholderTextColor={Colors.textTertiary}
                     secureTextEntry
                     autoCapitalize="none"
                     onSubmitEditing={handleSubmit}
-                    style={styles.input}
                 />
 
                 {error !== '' && <Text style={styles.error}>{error}</Text>}
 
-                <Pressable
-                    style={({ pressed }) => [styles.button, (pressed || submitting) && styles.pressed]}
+                <Button
+                    title={isSignUp ? 'Create account' : 'Sign in'}
+                    variant="primary"
+                    height={50}
+                    loading={submitting}
                     onPress={handleSubmit}
-                    disabled={submitting}
-                    accessibilityRole="button"
-                >
-                    {submitting ? (
-                        <ActivityIndicator color={Colors.onAccent} />
-                    ) : (
-                        <Text style={styles.buttonText}>{isSignUp ? 'Sign up' : 'Sign in'}</Text>
-                    )}
-                </Pressable>
+                    style={styles.submit}
+                />
 
                 <View style={styles.switchRow}>
                     <Text style={styles.switchText}>
@@ -95,6 +96,7 @@ export default function LoginScreen() {
                             setMode(isSignUp ? 'signin' : 'signup');
                             setError('');
                         }}
+                        hitSlop={8}
                         accessibilityRole="button"
                     >
                         <Text style={styles.switchLink}>{isSignUp ? 'Sign in' : 'Sign up'}</Text>
@@ -102,6 +104,23 @@ export default function LoginScreen() {
                 </View>
             </KeyboardAvoidingView>
         </SafeAreaView>
+    );
+}
+
+type LabelledInputProps = TextInputProps & { label: string };
+
+/** Text input with a small mono label above the value. */
+function LabelledInput({ label, ...inputProps }: LabelledInputProps) {
+    return (
+        <View style={styles.field}>
+            <Text style={styles.fieldLabel}>{label}</Text>
+            <TextInput
+                {...inputProps}
+                placeholderTextColor={Colors.textTertiary}
+                accessibilityLabel={label}
+                style={styles.input}
+            />
+        </View>
     );
 }
 
@@ -114,69 +133,79 @@ const styles = StyleSheet.create({
     container: {
         flex: 1,
         justifyContent: 'center',
-        paddingHorizontal: 24,
-        gap: 12,
+        paddingHorizontal: Space.xxl,
+        gap: Space.md,
+    },
+
+    intro: {
+        marginBottom: Space.lg,
+    },
+
+    caption: {
+        ...Type.label,
+        color: Colors.accent,
     },
 
     title: {
-        marginBottom: 12,
-        fontFamily: FontFamily.semibold,
-        fontSize: 28,
+        ...Type.h1,
+        marginTop: Space.sm,
         color: Colors.textPrimary,
     },
 
-    input: {
+    subtitle: {
+        ...Type.body,
+        marginTop: Space.sm,
+        color: Colors.textSecondary,
+    },
+
+    field: {
         paddingHorizontal: 14,
-        paddingVertical: 14,
-        borderRadius: 12,
+        paddingTop: Space.sm + 2,
+        paddingBottom: Space.sm,
+        borderRadius: Radius.lg,
         borderWidth: 1,
         borderColor: Colors.border,
         backgroundColor: Colors.surface,
-        color: Colors.textPrimary,
+    },
+
+    fieldLabel: {
+        ...Type.label,
+        color: Colors.textTertiary,
+    },
+
+    input: {
         fontFamily: FontFamily.regular,
-        fontSize: 15,
+        fontSize: 16,
+        color: Colors.textPrimary,
+        paddingVertical: Space.xs + 2,
     },
 
     error: {
-        color: Colors.negative,
-        fontFamily: FontFamily.regular,
+        ...Type.small,
         fontSize: 13,
+        color: Colors.negative,
     },
 
-    button: {
-        marginTop: 4,
-        paddingVertical: 15,
-        alignItems: 'center',
-        borderRadius: 999,
-        backgroundColor: Colors.accent,
-    },
-
-    pressed: {
-        opacity: 0.85,
-    },
-
-    buttonText: {
-        color: Colors.onAccent,
-        fontFamily: FontFamily.semibold,
-        fontSize: 16,
+    submit: {
+        marginTop: Space.xs,
     },
 
     switchRow: {
         flexDirection: 'row',
         justifyContent: 'center',
         gap: 6,
-        marginTop: 8,
+        marginTop: Space.sm,
     },
 
     switchText: {
-        color: Colors.textSecondary,
-        fontFamily: FontFamily.regular,
+        ...Type.body,
         fontSize: 13,
+        color: Colors.textSecondary,
     },
 
     switchLink: {
-        color: Colors.accent,
-        fontFamily: FontFamily.semibold,
+        ...Type.bodyMedium,
         fontSize: 13,
+        color: Colors.accent,
     },
 });

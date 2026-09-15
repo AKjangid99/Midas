@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Modal, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { Colors, FontFamily } from '@/theme/theme';
+import Button from '@/components/ui/button';
+import { Colors, FontFamily, Radius, Space, Type } from '@/theme/theme';
 
 type DepositModalProps = {
     visible: boolean;
@@ -46,35 +47,39 @@ export default function DepositModal({ visible, onClose, onDeposit }: DepositMod
             <View style={styles.backdrop}>
                 <View style={styles.card}>
                     <Text style={styles.title}>Deposit USDC</Text>
+                    <Text style={styles.subtitle}>Added to your collateral right away.</Text>
 
-                    <TextInput
-                        value={amount}
-                        onChangeText={(value) => {
-                            setAmount(value);
-                            setError('');
-                        }}
-                        placeholder="0.00"
-                        placeholderTextColor={Colors.textTertiary}
-                        keyboardType="decimal-pad"
-                        autoFocus
-                        style={styles.input}
-                    />
+                    <View style={styles.field}>
+                        <Text style={styles.fieldLabel}>Amount</Text>
+                        <View style={styles.valueRow}>
+                            <TextInput
+                                value={amount}
+                                onChangeText={(value) => {
+                                    setAmount(value);
+                                    setError('');
+                                }}
+                                placeholder="0.00"
+                                placeholderTextColor={Colors.textTertiary}
+                                keyboardType="decimal-pad"
+                                autoFocus
+                                accessibilityLabel="Deposit amount"
+                                style={styles.input}
+                            />
+                            <Text style={styles.unit}>USDC</Text>
+                        </View>
+                    </View>
 
                     {error !== '' && <Text style={styles.error}>{error}</Text>}
 
                     <View style={styles.actions}>
-                        <Pressable style={styles.button} onPress={close} accessibilityRole="button">
-                            <Text style={styles.buttonText}>Cancel</Text>
-                        </Pressable>
-
-                        <Pressable
-                            style={[styles.button, styles.primary, submitting && styles.disabled]}
+                        <Button title="Cancel" variant="ghost" onPress={close} style={styles.action} />
+                        <Button
+                            title="Deposit"
+                            variant="primary"
+                            loading={submitting}
                             onPress={submit}
-                            disabled={submitting}
-                            accessibilityRole="button"
-                        >
-                            <Text style={styles.buttonText}>{submitting ? 'Depositing…' : 'Deposit'}</Text>
-                        </Pressable>
+                            style={styles.action}
+                        />
                     </View>
                 </View>
             </View>
@@ -86,67 +91,77 @@ const styles = StyleSheet.create({
     backdrop: {
         flex: 1,
         justifyContent: 'center',
-        padding: 24,
+        padding: Space.xxl,
         backgroundColor: Colors.overlay,
     },
 
     card: {
-        padding: 20,
-        gap: 12,
-        borderRadius: 16,
+        padding: Space.xl,
+        borderRadius: Radius.xl,
         borderWidth: 1,
-        borderColor: Colors.border,
+        borderColor: Colors.borderStrong,
         backgroundColor: Colors.surface,
     },
 
     title: {
-        fontFamily: FontFamily.semibold,
-        fontSize: 16,
+        ...Type.title,
         color: Colors.textPrimary,
+    },
+
+    subtitle: {
+        ...Type.small,
+        marginTop: Space.xs,
+        color: Colors.textTertiary,
+    },
+
+    field: {
+        marginTop: Space.lg,
+        paddingHorizontal: 14,
+        paddingVertical: Space.sm + 2,
+        borderRadius: Radius.lg,
+        borderWidth: 1,
+        borderColor: Colors.border,
+        backgroundColor: Colors.background,
+    },
+
+    fieldLabel: {
+        ...Type.label,
+        color: Colors.textTertiary,
+    },
+
+    valueRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
     },
 
     input: {
-        paddingHorizontal: 14,
-        paddingVertical: 12,
-        borderRadius: 12,
-        borderWidth: 1,
-        borderColor: Colors.border,
-        backgroundColor: Colors.surfaceElevated,
+        flex: 1,
+        fontFamily: FontFamily.medium,
+        fontSize: 22,
+        letterSpacing: -0.4,
+        fontVariant: ['tabular-nums'],
         color: Colors.textPrimary,
-        fontFamily: FontFamily.regular,
-        fontSize: 16,
+        paddingVertical: Space.xs,
+    },
+
+    unit: {
+        ...Type.body,
+        color: Colors.textSecondary,
     },
 
     error: {
+        ...Type.small,
+        marginTop: Space.sm,
         color: Colors.negative,
-        fontFamily: FontFamily.regular,
-        fontSize: 13,
     },
 
     actions: {
         flexDirection: 'row',
-        gap: 8,
+        gap: Space.sm + 2,
+        marginTop: Space.xl,
     },
 
-    button: {
+    action: {
         flex: 1,
-        paddingVertical: 12,
-        alignItems: 'center',
-        borderRadius: 12,
-        backgroundColor: Colors.surfaceElevated,
-    },
-
-    primary: {
-        backgroundColor: Colors.accent,
-    },
-
-    disabled: {
-        opacity: 0.6,
-    },
-
-    buttonText: {
-        fontFamily: FontFamily.semibold,
-        fontSize: 14,
-        color: Colors.textPrimary,
     },
 });
