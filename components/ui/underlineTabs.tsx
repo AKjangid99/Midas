@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
+import { selectionFeedback } from '@/lib/haptics';
 import { Colors, FontFamily } from '@/theme/theme';
 
 type Tab<K extends string> = { key: K; label: string };
@@ -26,7 +27,11 @@ export default function UnderlineTabs<K extends string>({
                 return (
                     <Pressable
                         key={tab.key}
-                        onPress={() => onChange?.(tab.key)}
+                        onPress={() => {
+                            if (active || !onChange) return;
+                            selectionFeedback();
+                            onChange(tab.key);
+                        }}
                         style={styles.tab}
                         accessibilityRole="tab"
                         accessibilityState={{ selected: active }}

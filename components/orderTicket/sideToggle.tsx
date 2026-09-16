@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { selectionFeedback } from '@/lib/haptics';
 import { Colors, Radius, Space, Type } from '@/theme/theme';
 
 export type OrderSide = 'buy' | 'sell';
@@ -29,7 +30,11 @@ export default function SideToggle({ value, onChange }: SideToggleProps) {
                             styles.option,
                             active && (isLong ? styles.longActive : styles.shortActive),
                         ]}
-                        onPress={() => onChange(side)}
+                        onPress={() => {
+                            if (active) return;
+                            selectionFeedback();
+                            onChange(side);
+                        }}
                         accessibilityRole="tab"
                         accessibilityState={{ selected: active }}
                     >

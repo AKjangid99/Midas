@@ -1,12 +1,12 @@
-import * as Haptics from 'expo-haptics';
 import { useCallback, useRef, useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
 import ChartHost from '@/components/chart/chartHost';
 import { ChartHandle, ChartRange } from '@/components/chart/types';
 import { useCandles } from '@/hooks/use-candles';
 import { formatPrice, priceDecimals } from '@/lib/format';
+import { selectionFeedback } from '@/lib/haptics';
 import { Candle, Market, Timeframe, TIMEFRAMES } from '@/lib/types';
 import { Colors, FontFamily, Radius, Space, Type } from '@/theme/theme';
 
@@ -18,12 +18,6 @@ function formatVolume(value: number) {
     if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(2)}M`;
     if (value >= 1_000) return `${(value / 1_000).toFixed(1)}K`;
     return value.toFixed(2);
-}
-
-function tick() {
-    if (Platform.OS !== 'web') {
-        Haptics.selectionAsync().catch(() => { });
-    }
 }
 
 /**
@@ -44,7 +38,7 @@ export default function PriceChart({ market }: PriceChartProps) {
 
     const handleCrosshair = useCallback((candle: Candle | null) => {
         // The chart only reports a change of candle, so every call is a step.
-        if (candle) tick();
+        if (candle) selectionFeedback();
         setActiveCandle(candle);
     }, []);
 
@@ -98,7 +92,10 @@ function TimeframeChips({ value, onChange }: TimeframeChipsProps) {
                     <Pressable
                         key={frame}
                         style={[styles.frame, active && styles.frameActive]}
-                        onPress={() => onChange(frame)}
+                        onPress={() => {
+                            selectionFeedback();
+                            onChange(frame);
+                        }}
                         accessibilityRole="button"
                         accessibilityState={{ selected: active }}
                     >

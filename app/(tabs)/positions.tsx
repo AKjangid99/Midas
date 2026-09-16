@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import FillRow from '@/components/fillRow';
@@ -10,7 +10,7 @@ import EmptyState from '@/components/ui/emptyState';
 import UnderlineTabs from '@/components/ui/underlineTabs';
 
 import { usePortfolio, usePortfolioPolling } from '@/contexts/portfolio';
-import { Order, Position } from '@/lib/types';
+import { Fill, Order, Position } from '@/lib/types';
 import { Colors, Space, Type } from '@/theme/theme';
 
 type Tab = 'positions' | 'orders' | 'fills';
@@ -28,7 +28,7 @@ function showError(title: string, error: unknown) {
 export default function PositionsScreen() {
   usePortfolioPolling();
 
-  const { summary, positions, orders, fills, closePosition, cancelOrder } = usePortfolio();
+  const { summary, positions, orders, fills, loading, closePosition, cancelOrder } = usePortfolio();
   const [tab, setTab] = useState<Tab>('positions');
 
   const handleClose = (position: Position) =>
@@ -42,6 +42,9 @@ export default function PositionsScreen() {
     orders: orders.length,
     fills: fills.length,
   };
+
+  // Until the first fetch lands, a spinner reads better than a false "nothing here".
+  const firstLoad = loading && positions.length === 0 && orders.length === 0 && fills.length === 0;
 
   const tabs = (Object.keys(TAB_LABELS) as Tab[]).map((key) => ({
     key,
@@ -57,24 +60,48 @@ export default function PositionsScreen() {
 
         <UnderlineTabs tabs={tabs} value={tab} onChange={setTab} style={styles.tabs} />
 
-        {tab === 'positions' && (
-          <PositionList positions={positions} onClose={handleClose} />
+        {firstLoad ? (
+          <ActivityIndicator color={Colors.textSecondary} style={styles.loader} />
+        ) : (
+          <TabContent
+            tab={tab}
+            positions={positions}
+            orders={orders}
+            fills={fills}
+            onClosePosition={handleClose}
+            onCancelOrder={handleCancel}
+          />
         )}
-
-        {tab === 'orders' && <OpenOrders orders={orders} onCancel={handleCancel} />}
-
-        {tab === 'fills' &&
-          (fills.length === 0 ? (
-            <EmptyState
-              title="No fills yet"
-              hint="Trades you execute this session will be listed here."
-            />
-          ) : (
-            fills.map((fill) => <FillRow key={fill.id} fill={fill} />)
-          ))}
       </ScrollView>
     </SafeAreaView>
   );
+}
+
+type TabContentProps = {
+  tab: Tab;
+  positions: Position[];
+  orders: Order[];
+  fills: Fill[];
+  onClosePosition: (position: Position) => void;
+  onCancelOrder: (order: Order) => void;
+};
+
+function TabContent({ tab, positions, orders, fills, onClosePosition, onCancelOrder }: TabContentProps) {
+  switch (tab) {
+    case 'positions':
+      return <PositionList positions={positions} onClose={onClosePosition} />;
+
+    case 'orders':
+      return <OpenOrders orders={orders} onCancel={onCancelOrder} />;
+
+    case 'fills':
+      if (fills.length === 0) {
+        return (
+          <EmptyState title="No fills yet" hint="Trades you execute this session will be listed here." />
+        );
+      }
+      return fills.map((fill) => <FillRow key={fill.id} fill={fill} />);
+  }
 }
 
 type PositionListProps = {
@@ -121,5 +148,9 @@ const styles = StyleSheet.create({
 
   positionList: {
     gap: Space.sm + 2,
+  },
+
+  loader: {
+    marginTop: Space.xxxl,
   },
 });

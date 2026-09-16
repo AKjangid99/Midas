@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, type StyleProp, type ViewStyle } from 'react-native';
 
+import { tapFeedback } from '@/lib/haptics';
 import { Colors, FontFamily, Radius } from '@/theme/theme';
 
 type Variant = 'long' | 'short' | 'primary' | 'ghost';
@@ -39,7 +40,10 @@ export default function Button({
 
     return (
         <Pressable
-            onPress={onPress}
+            onPress={() => {
+                tapFeedback();
+                onPress?.();
+            }}
             disabled={inactive}
             accessibilityRole="button"
             accessibilityState={{ disabled: inactive, busy: loading }}

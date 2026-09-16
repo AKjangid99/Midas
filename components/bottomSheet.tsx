@@ -128,7 +128,12 @@ export default function BottomSheet({
         >
             <GestureHandlerRootView style={styles.root}>
                 <Animated.View style={[styles.backdrop, backdropStyle]}>
-                    <Pressable style={styles.flex} onPress={onClose} />
+                    <Pressable
+                        style={styles.flex}
+                        onPress={onClose}
+                        accessibilityRole="button"
+                        accessibilityLabel="Close sheet"
+                    />
                 </Animated.View>
 
                 <Animated.View style={[styles.sheet, { height: sheetHeight }, sheetStyle]}>

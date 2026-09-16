@@ -1,10 +1,10 @@
-import * as Haptics from 'expo-haptics';
 import { Star } from 'lucide-react-native';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import Sparkline from '@/components/sparkline';
 import CoinAvatar from '@/components/ui/coinAvatar';
 import { formatChange, formatCompact, formatPrice, marketChange } from '@/lib/format';
+import { tapFeedback } from '@/lib/haptics';
 import { Market } from '@/lib/types';
 import { Colors, Space, Type } from '@/theme/theme';
 
@@ -74,10 +74,7 @@ type FavoriteButtonProps = {
 
 function FavoriteButton({ active, onPress }: FavoriteButtonProps) {
     const handlePress = () => {
-        if (Platform.OS !== 'web') {
-            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-        }
-
+        tapFeedback();
         onPress();
     };
 

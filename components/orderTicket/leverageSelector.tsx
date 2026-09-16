@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { selectionFeedback } from '@/lib/haptics';
 import { Colors, FontFamily, Radius, Space } from '@/theme/theme';
 
 export const LEVERAGE_OPTIONS = [1, 2, 5, 10, 20] as const;
@@ -41,7 +42,10 @@ export function LeverageOptions({ value, onChange }: LeverageOptionsProps) {
                     <Pressable
                         key={option}
                         style={[styles.option, active && styles.optionActive]}
-                        onPress={() => onChange(option)}
+                        onPress={() => {
+                            selectionFeedback();
+                            onChange(option);
+                        }}
                         accessibilityRole="button"
                         accessibilityState={{ selected: active }}
                     >

@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { runOnJS, useSharedValue } from 'react-native-reanimated';
 
+import { selectionFeedback } from '@/lib/haptics';
 import { Colors, Space, Type } from '@/theme/theme';
 
 const STOPS = [0, 0.25, 0.5, 0.75, 1];
@@ -72,7 +73,10 @@ export default function SizeSlider({ value, onChange, color, disabled = false }:
                 {STOPS.map((stop, index) => (
                     <Pressable
                         key={stop}
-                        onPress={() => onChange(stop)}
+                        onPress={() => {
+                            selectionFeedback();
+                            onChange(stop);
+                        }}
                         disabled={disabled}
                         hitSlop={8}
                         accessibilityRole="button"

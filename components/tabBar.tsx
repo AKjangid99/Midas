@@ -1,10 +1,10 @@
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
-import * as Haptics from 'expo-haptics';
 import { ArrowLeftRight, ChartLine, ChartPie, UserRound, type LucideIcon } from 'lucide-react-native';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import Icon from '@/components/ui/icon';
+import { tapFeedback } from '@/lib/haptics';
 import { Colors, FontFamily } from '@/theme/theme';
 
 const BAR_HEIGHT = 52;
@@ -67,17 +67,11 @@ type TabBarItemProps = {
 };
 
 function TabBarItem({ label, icon, focused, onPress }: TabBarItemProps) {
-    const handlePressIn = () => {
-        if (process.env.EXPO_OS === 'ios') {
-            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-        }
-    };
-
     return (
         <Pressable
             style={styles.item}
             onPress={onPress}
-            onPressIn={handlePressIn}
+            onPressIn={tapFeedback}
             accessibilityRole="tab"
             accessibilityLabel={label}
             accessibilityState={{ selected: focused }}
@@ -120,10 +114,7 @@ const styles = StyleSheet.create({
         borderBottomLeftRadius: 2,
         borderBottomRightRadius: 2,
         backgroundColor: Colors.accent,
-        shadowColor: Colors.accent,
-        shadowOpacity: 0.6,
-        shadowRadius: 6,
-        shadowOffset: { width: 0, height: 0 },
+        boxShadow: `0 0 6px ${Colors.accentLine}`,
     },
 
     label: {

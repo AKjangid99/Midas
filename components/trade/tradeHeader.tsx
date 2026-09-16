@@ -1,8 +1,8 @@
-import * as Haptics from 'expo-haptics';
 import { Star } from 'lucide-react-native';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import CoinAvatar from '@/components/ui/coinAvatar';
+import { tapFeedback } from '@/lib/haptics';
 import { Market } from '@/lib/types';
 import { Colors, Space, Type } from '@/theme/theme';
 
@@ -16,10 +16,7 @@ type TradeHeaderProps = {
 /** Coin, perp symbol and a favourite toggle. */
 export default function TradeHeader({ market, onToggleFavorite }: TradeHeaderProps) {
     const handleFavorite = () => {
-        if (Platform.OS !== 'web') {
-            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-        }
-
+        tapFeedback();
         onToggleFavorite(market.symbol);
     };
 
