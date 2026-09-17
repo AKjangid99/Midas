@@ -4,9 +4,21 @@ export function positionNotional(position: Position) {
     return position.markPrice * position.size;
 }
 
-/** Unrealised PnL as a percentage of the margin backing the position. */
-export function positionPnlPercent(position: Position) {
-    return position.margin > 0 ? (position.unrealisedPnl / position.margin) * 100 : 0;
+
+export function markToMarket(position: Position, livePrice?: number): Position {
+    if (!(livePrice && livePrice > 0)) return position;
+
+    const direction = position.side === 'long' ? 1 : -1;
+
+    return {
+        ...position,
+        markPrice: livePrice,
+        unrealisedPnl: (livePrice - position.entryPrice) * position.size * direction,
+    };
+}
+
+export function positionPnlPercent(position: Position): number | undefined {
+    return position.margin ? (position.unrealisedPnl / position.margin) * 100 : undefined;
 }
 
 /** Single source of truth for the Positions summary and the Account screen. */
@@ -23,9 +35,9 @@ export function accountSummary(balance: Balance, positions: Position[]) {
     };
 }
 
-/** How far the mark price is from liquidation, as a percent of the mark. */
-export function liquidationDistancePercent(position: Position) {
-    return position.markPrice > 0
-        ? (Math.abs(position.markPrice - position.liquidationPrice) / position.markPrice) * 100
-        : 0;
+
+export function liquidationDistancePercent(position: Position): number | undefined {
+    if (!position.liquidationPrice || position.markPrice <= 0) return undefined;
+
+    return (Math.abs(position.markPrice - position.liquidationPrice) / position.markPrice) * 100;
 }

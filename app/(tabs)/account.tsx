@@ -4,7 +4,6 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import AccountValueCard from '@/components/account/accountValueCard';
-import MarginHealth from '@/components/account/marginHealth';
 import ProfileHeader from '@/components/account/profileHeader';
 import SettingRow from '@/components/account/settingRow';
 import BalanceRow from '@/components/balanceRow';
@@ -27,7 +26,12 @@ export default function AccountScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+        bounces={false}
+        overScrollMode="never"
+      >
         <ProfileHeader username={username} />
 
         <AccountValueCard
@@ -36,11 +40,11 @@ export default function AccountScreen() {
           onDeposit={() => setDepositVisible(true)}
         />
 
-        <MarginHealth
+        {/* <MarginHealth
           marginUsed={summary.marginUsed}
           freeMargin={summary.freeMargin}
           equity={summary.equity}
-        />
+        /> */}
 
         <Section title="Balances" trailing={usd(totalBalance)}>
           <BalanceRow

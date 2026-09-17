@@ -1,12 +1,12 @@
 import { router } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
-import Animated, { FadeIn, LinearTransition } from 'react-native-reanimated';
+import { ActivityIndicator, FlatList, StyleSheet, Text, View } from 'react-native';
+import Animated, { Easing, FadeIn, LinearTransition } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import MarketRow from '@/components/market_rows';
 import MarketsHeader from '@/components/markets/marketsHeader';
 import TopMovers from '@/components/markets/topMovers';
-import MarketRow from '@/components/market_rows';
 import UnderlineTabs from '@/components/ui/underlineTabs';
 import { useMarkets } from '@/contexts/markets';
 import { marketChange } from '@/lib/format';
@@ -14,6 +14,8 @@ import { Market } from '@/lib/types';
 import { Colors, Space, Type } from '@/theme/theme';
 
 const TOP_MOVERS_COUNT = 3;
+
+const ROW_REORDER = LinearTransition.duration(220).easing(Easing.out(Easing.cubic));
 
 // Only perps are listed today; the tab row is here so the section reads as
 // a category rather than a bare list.
@@ -39,8 +41,7 @@ function pickTopMovers(markets: Market[]): Market[] {
 }
 
 export default function MarketScreen() {
-    const { markets, loading, error, refresh, toggleFavorite } = useMarkets();
-    const [refreshing, setRefreshing] = useState(false);
+    const { markets, loading, error, toggleFavorite } = useMarkets();
     const [searchOpen, setSearchOpen] = useState(false);
     const [query, setQuery] = useState('');
 
@@ -56,11 +57,6 @@ export default function MarketScreen() {
         setQuery('');
     };
 
-    const handleRefresh = async () => {
-        setRefreshing(true);
-        await refresh();
-        setRefreshing(false);
-    };
 
     const listHeader = (
         <View style={styles.header}>
@@ -104,7 +100,7 @@ export default function MarketScreen() {
                 renderItem={({ item, index }) => (
                     <Animated.View
                         entering={FadeIn.duration(200).delay(Math.min(index, 8) * 25)}
-                        layout={LinearTransition.springify().damping(18)}
+                        layout={ROW_REORDER}
                     >
                         <MarketRow
                             market={item}
@@ -115,14 +111,9 @@ export default function MarketScreen() {
                 )}
                 ListHeaderComponent={listHeader}
                 ListEmptyComponent={emptyState}
-                refreshControl={
-                    <RefreshControl
-                        refreshing={refreshing}
-                        onRefresh={handleRefresh}
-                        tintColor={Colors.textSecondary}
-                    />
-                }
                 keyboardShouldPersistTaps="handled"
+                bounces={false}
+                overScrollMode="never"
                 showsVerticalScrollIndicator={false}
                 contentContainerStyle={styles.listContent}
             />

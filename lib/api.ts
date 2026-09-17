@@ -56,6 +56,11 @@ function num(value: unknown, fallback = 0) {
     return Number.isFinite(parsed) ? parsed : fallback;
 }
 
+function positiveOrUndefined(value: unknown): number | undefined {
+    const parsed = Number(value);
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : undefined;
+}
+
 // UI speaks buy/sell, the backend speaks long/short.
 export const toApiSide = (side: 'buy' | 'sell') => (side === 'buy' ? 'long' : 'short');
 export const fromApiSide = (side: string): 'buy' | 'sell' => (side === 'long' ? 'buy' : 'sell');
@@ -191,10 +196,9 @@ export async function getPositions(): Promise<Position[]> {
             side: row.side,
             size: num(row.qty),
             entryPrice,
-            // Both can be missing until a trade has been seen.
-            markPrice: num(row.markPrice, entryPrice),
-            liquidationPrice: num(row.liquidationPrice),
-            margin: num(row.margin),
+            markPrice: positiveOrUndefined(row.markPrice) ?? entryPrice,
+            liquidationPrice: positiveOrUndefined(row.liquidationPrice),
+            margin: positiveOrUndefined(row.margin),
             unrealisedPnl: num(row.unrealisedPnl),
         };
     });

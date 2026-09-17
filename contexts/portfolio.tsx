@@ -8,9 +8,10 @@ import {
   type PropsWithChildren,
 } from 'react';
 
+import { useMarkets } from '@/contexts/markets';
 import type { NewOrder } from '@/lib/api';
 import * as api from '@/lib/api';
-import { accountSummary } from '@/lib/portfolio';
+import { accountSummary, markToMarket } from '@/lib/portfolio';
 import { Balance, Fill, Order, Position } from '@/lib/types';
 
 const POLL_MS = 10000;
@@ -52,10 +53,19 @@ export function usePortfolioPolling() {
 
 export function PortfolioProvider({ children }: PropsWithChildren) {
   const [balance, setBalance] = useState<Balance>({ available: 0, locked: 0 });
-  const [positions, setPositions] = useState<Position[]>([]);
+  const [backendPositions, setPositions] = useState<Position[]>([]);
   const [allOrders, setAllOrders] = useState<Order[]>([]);
   const [fills, setFills] = useState<Fill[]>([]);
   const [loading, setLoading] = useState(true);
+
+  const { markets } = useMarkets();
+  const positions = useMemo(
+    () =>
+      backendPositions.map((position) =>
+        markToMarket(position, markets.find((m) => m.symbol === position.symbol)?.price)
+      ),
+    [backendPositions, markets]
+  );
 
   const refresh = useCallback(async () => {
     try {

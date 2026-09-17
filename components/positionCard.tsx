@@ -27,6 +27,9 @@ export default function PositionCard({ position, onClose }: PositionCardProps) {
     const pnlColor = inProfit ? Colors.positive : Colors.negative;
     const sign = inProfit ? '+' : '−';
 
+    const roePercent = positionPnlPercent(position);
+    const liquidationDistance = liquidationDistancePercent(position);
+
     return (
         <Card style={styles.card}>
             <View style={styles.header}>
@@ -34,8 +37,12 @@ export default function PositionCard({ position, onClose }: PositionCardProps) {
 
                 <View style={styles.identity}>
                     <Text style={styles.symbol}>{perpLabel(position.symbol)}</Text>
-                    <Text style={[styles.side, { color: isLong ? Colors.positive : Colors.negative }]}>
-                        {position.side}
+                    <Text style={styles.details}>
+                        <Text style={{ color: isLong ? Colors.positive : Colors.negative }}>
+                            {position.side}
+                        </Text>
+                        {' · '}
+                        {position.size} {base}
                     </Text>
                 </View>
 
@@ -44,21 +51,21 @@ export default function PositionCard({ position, onClose }: PositionCardProps) {
                         {sign}
                         {usd(Math.abs(pnl))}
                     </Text>
-                    <Text style={[styles.roe, { color: pnlColor }]}>
-                        {sign}
-                        {Math.abs(positionPnlPercent(position)).toFixed(2)}% ROE
-                    </Text>
+                    {roePercent !== undefined && (
+                        <Text style={[styles.roe, { color: pnlColor }]}>
+                            {sign}
+                            {Math.abs(roePercent).toFixed(2)}% ROE
+                        </Text>
+                    )}
                 </View>
             </View>
 
-            <View style={styles.metrics}>
-                <Metric label="Size" value={`${position.size} ${base}`} />
-                <Metric label="Entry" value={formatPrice(position.entryPrice)} />
-                <Metric label="Mark" value={formatPrice(position.markPrice)} />
-                <Metric label="Liq." value={formatPrice(position.liquidationPrice)} highlight />
-            </View>
-
-            <LiquidationBar distancePercent={liquidationDistancePercent(position)} />
+            {position.liquidationPrice !== undefined && liquidationDistance !== undefined && (
+                <LiquidationBar
+                    liquidationPrice={position.liquidationPrice}
+                    distancePercent={liquidationDistance}
+                />
+            )}
 
             {onClose && (
                 <Button
@@ -73,29 +80,12 @@ export default function PositionCard({ position, onClose }: PositionCardProps) {
     );
 }
 
-type MetricProps = {
-    label: string;
-    value: string;
-    /** Draws the value in the accent colour (used for the liquidation price). */
-    highlight?: boolean;
+type LiquidationBarProps = {
+    liquidationPrice: number;
+    distancePercent: number;
 };
 
-function Metric({ label, value, highlight = false }: MetricProps) {
-    return (
-        <View style={styles.metric}>
-            <Text style={styles.metricLabel}>{label}</Text>
-            <Text
-                style={[styles.metricValue, highlight && styles.metricHighlight]}
-                numberOfLines={1}
-                adjustsFontSizeToFit
-            >
-                {value}
-            </Text>
-        </View>
-    );
-}
-
-function LiquidationBar({ distancePercent }: { distancePercent: number }) {
+function LiquidationBar({ liquidationPrice, distancePercent }: LiquidationBarProps) {
     const fill = Math.min(distancePercent / SAFE_DISTANCE_PERCENT, 1);
     const danger = distancePercent < DANGER_DISTANCE_PERCENT;
 
@@ -110,7 +100,9 @@ function LiquidationBar({ distancePercent }: { distancePercent: number }) {
                     ]}
                 />
             </View>
-            <Text style={styles.liqLabel}>{distancePercent.toFixed(1)}% to liq.</Text>
+            <Text style={styles.liqLabel}>
+                Liq. {formatPrice(liquidationPrice)} · {distancePercent.toFixed(1)}% away
+            </Text>
         </View>
     );
 }
@@ -135,9 +127,10 @@ const styles = StyleSheet.create({
         color: Colors.textPrimary,
     },
 
-    side: {
+    details: {
         ...Type.label,
         marginTop: 3,
+        color: Colors.textTertiary,
     },
 
     pnlBlock: {
@@ -152,32 +145,6 @@ const styles = StyleSheet.create({
     roe: {
         ...Type.small,
         marginTop: 2,
-    },
-
-    metrics: {
-        flexDirection: 'row',
-        gap: Space.sm,
-        marginTop: Space.lg,
-    },
-
-    metric: {
-        flex: 1,
-    },
-
-    metricLabel: {
-        ...Type.label,
-        color: Colors.textTertiary,
-    },
-
-    metricValue: {
-        ...Type.body,
-        fontSize: 13,
-        marginTop: Space.xs + 1,
-        color: Colors.textPrimary,
-    },
-
-    metricHighlight: {
-        color: Colors.accent,
     },
 
     liqRow: {

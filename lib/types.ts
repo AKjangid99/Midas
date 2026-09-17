@@ -1,9 +1,12 @@
-export type Timeframe = '1H' | '4H' | '1D';
+export type Timeframe = '1m' | '5m' | '15m' | '1H' | '4H' | '1D';
 
-export const TIMEFRAMES: Timeframe[] = ['1H', '4H', '1D'];
+export const TIMEFRAMES: Timeframe[] = ['1m', '5m', '15m', '1H', '4H', '1D'];
 
-// The backend has no 1w interval, so there is no 1W pill.
+
 export const INTERVALS: Record<Timeframe, { api: string; ms: number }> = {
+    '1m': { api: '1m', ms: 60 * 1000 },
+    '5m': { api: '5m', ms: 5 * 60 * 1000 },
+    '15m': { api: '15m', ms: 15 * 60 * 1000 },
     '1H': { api: '1h', ms: 60 * 60 * 1000 },
     '4H': { api: '4h', ms: 4 * 60 * 60 * 1000 },
     '1D': { api: '1d', ms: 24 * 60 * 60 * 1000 },
@@ -44,8 +47,8 @@ export type Position = {
     size: number;
     entryPrice: number;
     markPrice: number;
-    liquidationPrice: number;
-    margin: number;
+    liquidationPrice?: number;
+    margin?: number;
     unrealisedPnl: number;
 };
 

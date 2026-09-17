@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import FillRow from '@/components/fillRow';
@@ -10,6 +10,7 @@ import EmptyState from '@/components/ui/emptyState';
 import UnderlineTabs from '@/components/ui/underlineTabs';
 
 import { usePortfolio, usePortfolioPolling } from '@/contexts/portfolio';
+import { usePullToRefresh } from '@/hooks/use-pull-to-refresh';
 import { Fill, Order, Position } from '@/lib/types';
 import { Colors, Space, Type } from '@/theme/theme';
 
@@ -28,7 +29,9 @@ function showError(title: string, error: unknown) {
 export default function PositionsScreen() {
   usePortfolioPolling();
 
-  const { summary, positions, orders, fills, loading, closePosition, cancelOrder } = usePortfolio();
+  const { summary, positions, orders, fills, loading, refresh, closePosition, cancelOrder } =
+    usePortfolio();
+  const { refreshControl, refreshing } = usePullToRefresh(refresh);
   const [tab, setTab] = useState<Tab>('positions');
 
   const handleClose = (position: Position) =>
@@ -53,7 +56,15 @@ export default function PositionsScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+        refreshControl={refreshControl}
+      >
+        {refreshing && Platform.OS === 'ios' && (
+          <ActivityIndicator color={Colors.accent} style={styles.pullLoader} />
+        )}
+
         <Text style={styles.title}>Portfolio</Text>
 
         <EquityHero summary={summary} />
@@ -148,6 +159,10 @@ const styles = StyleSheet.create({
 
   positionList: {
     gap: Space.sm + 2,
+  },
+
+  pullLoader: {
+    marginBottom: Space.md,
   },
 
   loader: {
