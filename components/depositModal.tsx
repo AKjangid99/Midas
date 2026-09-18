@@ -2,6 +2,9 @@ import { useState } from 'react';
 import { Modal, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import Button from '@/components/ui/button';
+import ToastHost from '@/components/ui/toast';
+import { useToast } from '@/contexts/toast';
+import { errorMessage } from '@/lib/errors';
 import { Colors, FontFamily, Radius, Space, Type } from '@/theme/theme';
 
 type DepositModalProps = {
@@ -11,6 +14,7 @@ type DepositModalProps = {
 };
 
 export default function DepositModal({ visible, onClose, onDeposit }: DepositModalProps) {
+    const toast = useToast();
     const [amount, setAmount] = useState('');
     const [error, setError] = useState('');
     const [submitting, setSubmitting] = useState(false);
@@ -34,9 +38,14 @@ export default function DepositModal({ visible, onClose, onDeposit }: DepositMod
 
         try {
             await onDeposit(value);
+            toast.show({
+                variant: 'success',
+                title: 'Deposit complete',
+                detail: `${value.toLocaleString('en-US')} USDC added to your balance`,
+            });
             close();
         } catch (e) {
-            setError(e instanceof Error ? e.message : 'Deposit failed.');
+            toast.show({ variant: 'error', title: 'Deposit failed', detail: errorMessage(e) });
         } finally {
             setSubmitting(false);
         }
@@ -83,6 +92,8 @@ export default function DepositModal({ visible, onClose, onDeposit }: DepositMod
                     </View>
                 </View>
             </View>
+
+            <ToastHost />
         </Modal>
     );
 }

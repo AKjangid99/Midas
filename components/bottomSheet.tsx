@@ -17,17 +17,17 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { X } from 'lucide-react-native';
 
+import ToastHost from '@/components/ui/toast';
+
 import { Colors, Radius, Space, Type } from '@/theme/theme';
 
-// How much of the screen the sheet covers when fully expanded, and where it
-// rests when first opened. Both are fractions of the window height.
+
 const FULL_FRACTION = 0.92;
 const DEFAULT_REST_FRACTION = 0.58;
 
 const SPRING = { damping: 22, stiffness: 220, mass: 0.6 } as const;
 
-// Past this much drag below the resting point (or a fast enough flick) the
-// sheet closes instead of snapping back.
+
 const DISMISS_DRAG = 110;
 const DISMISS_VELOCITY = 900;
 
@@ -36,19 +36,12 @@ type BottomSheetProps = {
     visible: boolean;
     onClose: () => void;
     children: ReactNode;
-    /** Shown before the title, e.g. a coin avatar. */
     leading?: ReactNode;
-    /** Shown between the title and the close button, e.g. a leverage chip. */
     trailing?: ReactNode;
-    /** Fraction of the window height the sheet covers when it first opens. */
     restFraction?: number;
 };
 
-/**
- * Draggable bottom sheet shell: backdrop, grabber, title/close header, and
- * pan-to-dismiss. Shared by OrderForm and OrderBook so the slide-up
- * interaction feels identical everywhere it's used.
- */
+
 export default function BottomSheet({
     title,
     visible,
@@ -62,11 +55,8 @@ export default function BottomSheet({
     const { height: windowHeight } = useWindowDimensions();
 
     const sheetHeight = Math.round(windowHeight * FULL_FRACTION);
-    // Distance the sheet sits below its fully expanded position when resting.
     const restOffset = Math.max(sheetHeight - Math.round(windowHeight * restFraction), 0);
 
-    // Kept mounted through the closing animation so the sheet slides out
-    // instead of vanishing the moment `visible` flips to false.
     const [mounted, setMounted] = useState(visible);
 
     const translateY = useSharedValue(sheetHeight);
@@ -168,6 +158,8 @@ export default function BottomSheet({
                         {children}
                     </Animated.ScrollView>
                 </Animated.View>
+
+                <ToastHost />
             </GestureHandlerRootView>
         </Modal>
     );

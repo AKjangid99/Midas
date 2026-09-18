@@ -4,16 +4,10 @@ import { getCandles } from '@/lib/api';
 import { Candle, INTERVALS, Timeframe } from '@/lib/types';
 import { subscribeTrades } from '@/lib/ws';
 
-// Deep history so there is somewhere to pan back to.
 const HISTORY = 600;
-// Trades can arrive far faster than the chart needs to repaint.
 const FLUSH_MS = 250;
 
-/**
- * History comes from /candles once. Live trades are folded into the newest
- * candle and exposed as `live`, so the chart can update in place instead of
- * being reloaded (and rescaled) on every trade.
- */
+
 export function useCandles(symbol: string, timeframe: Timeframe) {
   const [candles, setCandles] = useState<Candle[]>([]);
   const [live, setLive] = useState<Candle | null>(null);
@@ -57,20 +51,20 @@ export function useCandles(symbol: string, timeframe: Timeframe) {
       lastRef.current =
         last && last.time === bucket
           ? {
-              ...last,
-              high: Math.max(last.high, trade.price),
-              low: Math.min(last.low, trade.price),
-              close: trade.price,
-              volume: last.volume + trade.qty,
-            }
+            ...last,
+            high: Math.max(last.high, trade.price),
+            low: Math.min(last.low, trade.price),
+            close: trade.price,
+            volume: last.volume + trade.qty,
+          }
           : {
-              time: bucket,
-              open: last?.close ?? trade.price,
-              high: trade.price,
-              low: trade.price,
-              close: trade.price,
-              volume: trade.qty,
-            };
+            time: bucket,
+            open: last?.close ?? trade.price,
+            high: trade.price,
+            low: trade.price,
+            close: trade.price,
+            volume: trade.qty,
+          };
 
       timer ??= setTimeout(() => {
         timer = null;

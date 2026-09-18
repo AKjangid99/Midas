@@ -3,15 +3,26 @@ import {
   createContext,
   use,
   useCallback,
+  useEffect,
   useMemo,
+  useRef,
   useState,
   type PropsWithChildren,
 } from 'react';
 
+import { useAuth } from '@/contexts/auth';
 import { useMarkets } from '@/contexts/markets';
+import { useToast } from '@/contexts/toast';
 import type { NewOrder } from '@/lib/api';
 import * as api from '@/lib/api';
-import { accountSummary, markToMarket } from '@/lib/portfolio';
+import { baseAsset, formatPrice } from '@/lib/format';
+import {
+  accountSummary,
+  findNewlyFilled,
+  markToMarket,
+  summarizeFills,
+  type OrderOutcome,
+} from '@/lib/portfolio';
 import { Balance, Fill, Order, Position } from '@/lib/types';
 
 const POLL_MS = 10000;
@@ -25,9 +36,9 @@ type PortfolioContextValue = {
   summary: ReturnType<typeof accountSummary>;
   loading: boolean;
   refresh: () => Promise<void>;
-  placeOrder: (order: NewOrder) => Promise<void>;
+  placeOrder: (order: NewOrder) => Promise<OrderOutcome>;
   cancelOrder: (order: Order) => Promise<void>;
-  closePosition: (position: Position) => Promise<void>;
+  closePosition: (position: Position) => Promise<OrderOutcome>;
   deposit: (amount: number) => Promise<void>;
 };
 
@@ -41,13 +52,17 @@ export function usePortfolio() {
 
 export function usePortfolioPolling() {
   const { refresh } = usePortfolio();
+  const { session } = useAuth();
 
   useFocusEffect(
     useCallback(() => {
+
+      if (!session) return;
+
       refresh();
       const id = setInterval(refresh, POLL_MS);
       return () => clearInterval(id);
-    }, [refresh])
+    }, [refresh, session])
   );
 }
 
@@ -58,6 +73,24 @@ export function PortfolioProvider({ children }: PropsWithChildren) {
   const [fills, setFills] = useState<Fill[]>([]);
   const [loading, setLoading] = useState(true);
 
+  const { session } = useAuth();
+  const signedIn = session !== null;
+  const toast = useToast();
+
+  const lastOrderStatus = useRef<Map<string, Order['status']> | null>(null);
+
+
+  useEffect(() => {
+    if (signedIn) return;
+
+    setBalance({ available: 0, locked: 0 });
+    setPositions([]);
+    setAllOrders([]);
+    setFills([]);
+    setLoading(false);
+    lastOrderStatus.current = null;
+  }, [signedIn]);
+
   const { markets } = useMarkets();
   const positions = useMemo(
     () =>
@@ -67,7 +100,30 @@ export function PortfolioProvider({ children }: PropsWithChildren) {
     [backendPositions, markets]
   );
 
+
+  const announceFills = useCallback(
+    (orders: Order[]) => {
+      const previous = lastOrderStatus.current;
+      lastOrderStatus.current = new Map(orders.map((order) => [order.id, order.status]));
+      if (!previous) return;
+
+      for (const order of findNewlyFilled(previous, orders)) {
+        const side = order.side === 'buy' ? 'Long' : 'Short';
+        const price = order.price !== undefined ? ` @ ${formatPrice(order.price)}` : '';
+
+        toast.show({
+          variant: 'success',
+          title: order.status === 'filled' ? 'Order filled' : 'Order partially filled',
+          detail: `${side} ${order.quantity} ${baseAsset(order.symbol)}${price}`,
+        });
+      }
+    },
+    [toast]
+  );
+
   const refresh = useCallback(async () => {
+    if (!signedIn) return;
+
     try {
       const [nextBalance, nextPositions, nextOrders] = await Promise.all([
         api.getBalance(),
@@ -78,11 +134,12 @@ export function PortfolioProvider({ children }: PropsWithChildren) {
       setBalance(nextBalance);
       setPositions(nextPositions);
       setAllOrders(nextOrders);
+      announceFills(nextOrders);
     } catch {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [signedIn, announceFills]);
 
   const refreshSoon = useCallback(() => {
     refresh();
@@ -113,6 +170,7 @@ export function PortfolioProvider({ children }: PropsWithChildren) {
       }
 
       refreshSoon();
+      return summarizeFills(result.fills);
     },
     [refreshSoon]
   );
@@ -135,7 +193,7 @@ export function PortfolioProvider({ children }: PropsWithChildren) {
   // TODO: leverage isn't known for a position, so this goes out at 1x.
   const closePosition = useCallback(
     async (position: Position) => {
-      await placeOrder({
+      return placeOrder({
         symbol: position.symbol,
         side: position.side === 'long' ? 'sell' : 'buy',
         orderType: 'market',

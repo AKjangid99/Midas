@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, StyleSheet, Text, View } from 'react-native';
 import Animated, { Easing, FadeIn, LinearTransition } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -9,6 +9,7 @@ import MarketsHeader from '@/components/markets/marketsHeader';
 import TopMovers from '@/components/markets/topMovers';
 import UnderlineTabs from '@/components/ui/underlineTabs';
 import { useMarkets } from '@/contexts/markets';
+import { useToast } from '@/contexts/toast';
 import { marketChange } from '@/lib/format';
 import { Market } from '@/lib/types';
 import { Colors, Space, Type } from '@/theme/theme';
@@ -44,6 +45,11 @@ export default function MarketScreen() {
     const { markets, loading, error, toggleFavorite } = useMarkets();
     const [searchOpen, setSearchOpen] = useState(false);
     const [query, setQuery] = useState('');
+    const toast = useToast();
+
+    useEffect(() => {
+        if (error) toast.show({ variant: 'error', title: "Couldn't load markets", detail: error });
+    }, [error, toast]);
 
     const visibleMarkets = useMemo(() => filterAndSort(markets, query), [markets, query]);
     const topMovers = useMemo(() => pickTopMovers(markets), [markets]);

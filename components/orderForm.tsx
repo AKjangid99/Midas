@@ -8,8 +8,11 @@ import TicketField from '@/components/orderTicket/ticketField';
 import Button from '@/components/ui/button';
 import CoinAvatar from '@/components/ui/coinAvatar';
 import UnderlineTabs from '@/components/ui/underlineTabs';
+import { useToast, type ToastOptions } from '@/contexts/toast';
 import type { NewOrder } from '@/lib/api';
-import { baseAsset, perpLabel, usd } from '@/lib/format';
+import { errorMessage } from '@/lib/errors';
+import { baseAsset, formatPrice, perpLabel, usd } from '@/lib/format';
+import type { OrderOutcome } from '@/lib/portfolio';
 import { Colors, FontFamily, Space, Type } from '@/theme/theme';
 
 import BottomSheet from './bottomSheet';
@@ -28,6 +31,32 @@ const DEFAULT_LEVERAGE = 1;
 const QUANTITY_DECIMALS = 4;
 const SHEET_REST_FRACTION = 0.82;
 
+
+function placedOrderToast(order: NewOrder, outcome: OrderOutcome): ToastOptions {
+    const side = order.side === 'buy' ? 'Long' : 'Short';
+    const base = baseAsset(order.symbol);
+    const { filledQuantity, averagePrice } = outcome;
+    const average = averagePrice !== undefined ? `avg ${formatPrice(averagePrice)}` : '';
+
+    if (filledQuantity >= order.quantity) {
+        return { variant: 'success', title: `${side} ${filledQuantity} ${base} filled`, detail: average };
+    }
+
+    if (filledQuantity > 0) {
+        return {
+            variant: 'success',
+            title: 'Order partially filled',
+            detail: `${filledQuantity} of ${order.quantity} ${base} · ${average}; the rest is on the book`,
+        };
+    }
+
+    return {
+        variant: 'info',
+        title: order.orderType === 'limit' ? 'Limit order placed' : 'Order placed',
+        detail: `${side} ${order.quantity} ${base} @ ${formatPrice(order.price)}`,
+    };
+}
+
 /** Rounds down so a slider-sized order never exceeds what the account can afford. */
 function formatQuantity(quantity: number): string {
     if (!(quantity > 0)) return '';
@@ -45,7 +74,7 @@ type OrderFormProps = {
     /** Side selected when the form opens (the Long or Short button tapped). */
     initialSide?: OrderSide;
     onClose: () => void;
-    onSubmit: (order: NewOrder) => Promise<void>;
+    onSubmit: (order: NewOrder) => Promise<OrderOutcome>;
 };
 
 export default function OrderForm({
@@ -67,6 +96,7 @@ export default function OrderForm({
 
     const [error, setError] = useState('');
     const [submitting, setSubmitting] = useState(false);
+    const toast = useToast();
 
     // Each time the sheet opens, start on the side the user tapped.
     useEffect(() => {
@@ -170,20 +200,23 @@ export default function OrderForm({
         setSubmitting(true);
 
         try {
-            await onSubmit({
+            const order: NewOrder = {
                 symbol,
                 side,
                 orderType,
                 quantity: quantityNumber,
                 price: orderPrice,
                 leverage,
-            });
+            };
+            const outcome = await onSubmit(order);
 
+            toast.show(placedOrderToast(order, outcome));
             setPrice('');
             setQuantity('');
             onClose();
         } catch (e) {
-            setError(e instanceof Error ? e.message : 'Could not place the order.');
+
+            toast.show({ variant: 'error', title: 'Order rejected', detail: errorMessage(e) });
         } finally {
             setSubmitting(false);
         }

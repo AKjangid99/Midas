@@ -1,3 +1,5 @@
+import { router } from 'expo-router';
+import { X } from 'lucide-react-native';
 import { useState } from 'react';
 import {
     KeyboardAvoidingView,
@@ -12,11 +14,15 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import Button from '@/components/ui/button';
+import ToastHost from '@/components/ui/toast';
 import { useAuth } from '@/contexts/auth';
+import { useToast } from '@/contexts/toast';
+import { errorMessage } from '@/lib/errors';
 import { Colors, FontFamily, Radius, Space, Type } from '@/theme/theme';
 
 export default function LoginScreen() {
     const { signIn, signUp } = useAuth();
+    const toast = useToast();
 
     const [mode, setMode] = useState<'signin' | 'signup'>('signin');
     const [username, setUsername] = useState('');
@@ -38,13 +44,27 @@ export default function LoginScreen() {
         try {
             await (isSignUp ? signUp : signIn)(username.trim(), password);
         } catch (e) {
-            setError(e instanceof Error ? e.message : 'Something went wrong. Try again.');
+            toast.show({
+                variant: 'error',
+                title: isSignUp ? 'Could not create account' : 'Could not sign in',
+                detail: errorMessage(e),
+            });
             setSubmitting(false);
         }
     }
 
     return (
         <SafeAreaView style={styles.safeArea}>
+            <Pressable
+                style={styles.close}
+                onPress={() => router.back()}
+                hitSlop={12}
+                accessibilityRole="button"
+                accessibilityLabel="Not now"
+            >
+                <X size={22} strokeWidth={1.5} color={Colors.textSecondary} />
+            </Pressable>
+
             <KeyboardAvoidingView
                 style={styles.container}
                 behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -103,6 +123,8 @@ export default function LoginScreen() {
                     </Pressable>
                 </View>
             </KeyboardAvoidingView>
+
+            <ToastHost />
         </SafeAreaView>
     );
 }
@@ -128,6 +150,14 @@ const styles = StyleSheet.create({
     safeArea: {
         flex: 1,
         backgroundColor: Colors.background,
+    },
+
+    close: {
+        position: 'absolute',
+        top: Space.lg,
+        right: Space.xl,
+        zIndex: 1,
+        padding: Space.xs,
     },
 
     container: {

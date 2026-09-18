@@ -260,7 +260,7 @@ export async function getDepth(symbol: string): Promise<DepthSnapshot> {
         seq: string;
         asks: { price: unknown; size: unknown; orders?: { orderId: string; remainingQty: unknown }[] }[];
         bids: { price: unknown; size: unknown; orders?: { orderId: string; remainingQty: unknown }[] }[];
-    }>('/getdepth', { method: 'POST', body: { symbol } });
+    }>('/getdepth', { method: 'POST', body: { symbol }, auth: false });
 
     const level = (row: { price: unknown; size: unknown; orders?: { orderId: string; remainingQty: unknown }[] }) => ({
         price: num(row.price),

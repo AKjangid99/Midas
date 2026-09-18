@@ -22,7 +22,6 @@ type MarketsContextValue = {
   error: string | null;
   refresh: () => Promise<void>;
   toggleFavorite: (symbol: string) => void;
-  /** The market for `symbol`, or the first one when it is missing/unknown. */
   find: (symbol?: string) => Market | undefined;
 };
 
@@ -34,10 +33,7 @@ export function useMarkets() {
   return value;
 }
 
-// There is no ticker endpoint, so price, 24h change, volume and the sparkline
-// are all derived from the last 24 hourly candles.
-// TODO: name, funding, high/low and max leverage have no source; ask for a
-// ticker endpoint if they are needed.
+
 async function loadMarket(symbol: string): Promise<Omit<Market, 'favorite'>> {
   const [base = symbol, quote = ''] = symbol.split('_');
   const now = Date.now();
@@ -90,7 +86,6 @@ export function MarketsProvider({ children }: PropsWithChildren) {
     refresh();
   }, [refresh]);
 
-  // Live price: every trade moves the market's price and 24h range.
   const symbolKey = base.map((market) => market.symbol).join(',');
 
   useEffect(() => {
@@ -101,12 +96,12 @@ export function MarketsProvider({ children }: PropsWithChildren) {
         current.map((market) =>
           market.symbol === trade.symbol
             ? {
-                ...market,
-                price: trade.price,
-                open: market.open || trade.price,
-                high: Math.max(market.high, trade.price),
-                low: market.low > 0 ? Math.min(market.low, trade.price) : trade.price,
-              }
+              ...market,
+              price: trade.price,
+              open: market.open || trade.price,
+              high: Math.max(market.high, trade.price),
+              low: market.low > 0 ? Math.min(market.low, trade.price) : trade.price,
+            }
             : market
         )
       );

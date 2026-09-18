@@ -8,14 +8,18 @@ import { GeistMono_400Regular, GeistMono_500Medium } from '@expo-google-fonts/ge
 import { DarkTheme, ThemeProvider } from '@react-navigation/native';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { ActivityIndicator, Appearance, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Appearance, Platform, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import 'react-native-reanimated';
 
+import ToastHost from '@/components/ui/toast';
 import { AuthProvider, useAuth } from '@/contexts/auth';
+import { ToastProvider } from '@/contexts/toast';
 import { Colors } from '@/theme/theme';
 
-Appearance.setColorScheme('dark');
+if (Platform.OS !== 'web') {
+  Appearance.setColorScheme('dark');
+}
 
 
 const NavTheme = {
@@ -56,12 +60,12 @@ function RootNavigator() {
 
   return (
     <Stack screenOptions={{ contentStyle: { backgroundColor: Colors.background } }}>
-      <Stack.Protected guard={!!session}>
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-      </Stack.Protected>
+      {/* Guests can browse everything; trading and account screens ask them to sign in. */}
+      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
 
+      {/* Once signed in, the guard removes this and the user lands back where they were. */}
       <Stack.Protected guard={!session}>
-        <Stack.Screen name="login" options={{ headerShown: false }} />
+        <Stack.Screen name="login" options={{ headerShown: false, presentation: 'modal' }} />
       </Stack.Protected>
     </Stack>
   );
@@ -70,12 +74,15 @@ function RootNavigator() {
 export default function RootLayout() {
   return (
     <AuthProvider>
-      <GestureHandlerRootView style={styles.root}>
-        <ThemeProvider value={NavTheme}>
-          <RootNavigator />
-          <StatusBar style="light" />
-        </ThemeProvider>
-      </GestureHandlerRootView>
+      <ToastProvider>
+        <GestureHandlerRootView style={styles.root}>
+          <ThemeProvider value={NavTheme}>
+            <RootNavigator />
+            <ToastHost />
+            <StatusBar style="light" />
+          </ThemeProvider>
+        </GestureHandlerRootView>
+      </ToastProvider>
     </AuthProvider>
   );
 }

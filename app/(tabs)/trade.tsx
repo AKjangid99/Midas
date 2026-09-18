@@ -12,25 +12,40 @@ import TradeHeader from '@/components/trade/tradeHeader';
 import Button from '@/components/ui/button';
 
 import { useMarkets } from '@/contexts/markets';
-import { usePortfolio, usePortfolioPolling } from '@/contexts/portfolio';
+import { usePortfolio } from '@/contexts/portfolio';
 import { useOrderBook } from '@/hooks/use-orderbook';
+import { useRequireSignIn } from '@/hooks/use-require-sign-in';
 import { marketChange } from '@/lib/format';
 import { Colors, Space, Type } from '@/theme/theme';
 
-// Keeps the chart usable on short screens, where everything else is fixed height.
 const MIN_CHART_HEIGHT = 200;
 
 export default function TradeScreen() {
+
+
+
   const { symbol } = useLocalSearchParams<{ symbol?: string }>();
+
+
   const { find, loading, toggleFavorite } = useMarkets();
+
+
   const { placeOrder, balance } = usePortfolio();
-  // Keeps the free balance current for the order ticket's slider and summary.
-  usePortfolioPolling();
+
+
+  // usePortfolioPolling();
 
   const [formSide, setFormSide] = useState<OrderSide | null>(null);
+
+  const requireSignIn = useRequireSignIn();
+
+  const openTicket = (side: OrderSide) => requireSignIn(() => setFormSide(side));
+
+
   const [bookVisible, setBookVisible] = useState(false);
 
   const market = find(symbol);
+
   const { asks, bids } = useOrderBook(market?.symbol ?? '');
 
   if (!market) {
@@ -44,6 +59,8 @@ export default function TradeScreen() {
       </SafeAreaView>
     );
   }
+
+
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
@@ -66,8 +83,8 @@ export default function TradeScreen() {
       </View>
 
       <View style={styles.actions}>
-        <Button title="Long" variant="long" style={styles.action} onPress={() => setFormSide('buy')} />
-        <Button title="Short" variant="short" style={styles.action} onPress={() => setFormSide('sell')} />
+        <Button title="Long" variant="long" style={styles.action} onPress={() => openTicket('buy')} />
+        <Button title="Short" variant="short" style={styles.action} onPress={() => openTicket('sell')} />
       </View>
 
       <OrderForm
@@ -92,6 +109,8 @@ export default function TradeScreen() {
     </SafeAreaView>
   );
 }
+
+
 
 const styles = StyleSheet.create({
   safeArea: {

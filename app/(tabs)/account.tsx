@@ -8,6 +8,7 @@ import ProfileHeader from '@/components/account/profileHeader';
 import SettingRow from '@/components/account/settingRow';
 import BalanceRow from '@/components/balanceRow';
 import DepositModal from '@/components/depositModal';
+import SignInPrompt from '@/components/signInPrompt';
 
 import { useAuth } from '@/contexts/auth';
 import { usePortfolio, usePortfolioPolling } from '@/contexts/portfolio';
@@ -23,6 +24,17 @@ export default function AccountScreen() {
 
   const username = session?.user.username ?? '';
   const totalBalance = balance.available + balance.locked;
+
+  if (!session) {
+    return (
+      <SafeAreaView style={styles.safeArea} edges={['top']}>
+        <View style={styles.content}>
+          <Text style={styles.guestTitle}>Account</Text>
+          <SignInPrompt message="Sign in to deposit, see your balance and start trading." />
+        </View>
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
@@ -114,6 +126,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: Space.xl,
     paddingTop: Space.sm,
     paddingBottom: Space.xxxl,
+  },
+
+  guestTitle: {
+    ...Type.h1,
+    color: Colors.textPrimary,
   },
 
   sectionHeader: {

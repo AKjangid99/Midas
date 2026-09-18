@@ -1,5 +1,5 @@
 import { Maximize2, X, type LucideIcon } from 'lucide-react-native';
-import { useCallback, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -8,6 +8,7 @@ import ChartHost from '@/components/chart/chartHost';
 import { ChartHandle, ChartRange } from '@/components/chart/types';
 import CoinAvatar from '@/components/ui/coinAvatar';
 import Icon from '@/components/ui/icon';
+import { useToast } from '@/contexts/toast';
 import { useCandles } from '@/hooks/use-candles';
 import {
     baseAsset,
@@ -39,8 +40,13 @@ export default function PriceChart({ market }: PriceChartProps) {
 
     const insets = useSafeAreaInsets();
 
-    const { candles, live } = useCandles(market.symbol, timeframe);
+    const { candles, live, error } = useCandles(market.symbol, timeframe);
     const decimals = priceDecimals(market.price);
+
+    const toast = useToast();
+    useEffect(() => {
+        if (error) toast.show({ variant: 'error', title: "Couldn't load the chart", detail: error });
+    }, [error, toast]);
 
     const openFullscreen = () => {
         tapFeedback();

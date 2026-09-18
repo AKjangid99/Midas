@@ -20,7 +20,6 @@ function formatTime(timestamp: string) {
     });
 }
 
-/** One executed trade: market, side and time on the left; price and size on the right. */
 export default function FillRow({ fill }: FillRowProps) {
     const base = baseAsset(fill.symbol);
     const isLong = fill.side === 'buy';

@@ -1,15 +1,20 @@
 import { useState } from 'react';
-import { ActivityIndicator, Alert, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import FillRow from '@/components/fillRow';
 import OpenOrders from '@/components/openOrders';
 import EquityHero from '@/components/portfolio/equityHero';
 import PositionCard from '@/components/positionCard';
+import SignInPrompt from '@/components/signInPrompt';
 import EmptyState from '@/components/ui/emptyState';
 import UnderlineTabs from '@/components/ui/underlineTabs';
 
+import { useAuth } from '@/contexts/auth';
 import { usePortfolio, usePortfolioPolling } from '@/contexts/portfolio';
+import { useToast } from '@/contexts/toast';
+import { errorMessage } from '@/lib/errors';
+import { baseAsset, perpLabel } from '@/lib/format';
 import { usePullToRefresh } from '@/hooks/use-pull-to-refresh';
 import { Fill, Order, Position } from '@/lib/types';
 import { Colors, Space, Type } from '@/theme/theme';
@@ -22,23 +27,38 @@ const TAB_LABELS: Record<Tab, string> = {
   fills: 'Fills',
 };
 
-function showError(title: string, error: unknown) {
-  Alert.alert(title, error instanceof Error ? error.message : 'Something went wrong.');
-}
-
 export default function PositionsScreen() {
   usePortfolioPolling();
 
   const { summary, positions, orders, fills, loading, refresh, closePosition, cancelOrder } =
     usePortfolio();
   const { refreshControl, refreshing } = usePullToRefresh(refresh);
+  const { session } = useAuth();
   const [tab, setTab] = useState<Tab>('positions');
 
-  const handleClose = (position: Position) =>
-    closePosition(position).catch((e) => showError('Could not close position', e));
+  const toast = useToast();
 
-  const handleCancel = (order: Order) =>
-    cancelOrder(order).catch((e) => showError('Could not cancel order', e));
+  const handleClose = async (position: Position) => {
+    try {
+      await closePosition(position);
+      toast.show({
+        variant: 'success',
+        title: 'Position closed',
+        detail: `${perpLabel(position.symbol)} · ${position.size} ${baseAsset(position.symbol)}`,
+      });
+    } catch (e) {
+      toast.show({ variant: 'error', title: 'Could not close position', detail: errorMessage(e) });
+    }
+  };
+
+  const handleCancel = async (order: Order) => {
+    try {
+      await cancelOrder(order);
+      toast.show({ variant: 'success', title: 'Order cancelled', detail: perpLabel(order.symbol) });
+    } catch (e) {
+      toast.show({ variant: 'error', title: 'Could not cancel order', detail: errorMessage(e) });
+    }
+  };
 
   const counts: Record<Tab, number> = {
     positions: positions.length,
@@ -53,6 +73,15 @@ export default function PositionsScreen() {
     key,
     label: `${TAB_LABELS[key]} ${counts[key]}`,
   }));
+
+  if (!session) {
+    return (
+      <SafeAreaView style={[styles.safeArea, styles.content]} edges={['top']}>
+        <Text style={styles.title}>Portfolio</Text>
+        <SignInPrompt message="Your positions, orders and fills appear here once you sign in." />
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
