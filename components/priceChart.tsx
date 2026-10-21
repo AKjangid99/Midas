@@ -40,7 +40,7 @@ export default function PriceChart({ market }: PriceChartProps) {
 
     const insets = useSafeAreaInsets();
 
-    const { candles, live, error } = useCandles(market.symbol, timeframe);
+    const { candles, live, error, loadOlder } = useCandles(market.symbol, timeframe);
     const decimals = priceDecimals(market.price);
 
     const toast = useToast();
@@ -67,7 +67,7 @@ export default function PriceChart({ market }: PriceChartProps) {
                 }
             />
 
-            <ChartPanel candles={candles} live={live} decimals={decimals} />
+            <ChartPanel candles={candles} live={live} decimals={decimals} onLoadOlder={loadOlder} />
 
             <Modal
                 visible={fullscreen}
@@ -84,7 +84,7 @@ export default function PriceChart({ market }: PriceChartProps) {
                     <FullscreenHeader market={market} onClose={() => setFullscreen(false)} />
 
                     <ChartToolbar timeframe={timeframe} onTimeframeChange={setTimeframe} />
-                    <ChartPanel candles={candles} live={live} decimals={decimals} />
+                    <ChartPanel candles={candles} live={live} decimals={decimals} onLoadOlder={loadOlder} />
                 </View>
             </Modal>
         </View>
@@ -138,9 +138,10 @@ type ChartPanelProps = {
     candles: Candle[];
     live: Candle | null;
     decimals: number;
+    onLoadOlder: () => void;
 };
 
-function ChartPanel({ candles, live, decimals }: ChartPanelProps) {
+function ChartPanel({ candles, live, decimals, onLoadOlder }: ChartPanelProps) {
     const [activeCandle, setActiveCandle] = useState<Candle | null>(null);
     const [range, setRange] = useState<ChartRange>({ bars: 0, moved: false });
     const chartRef = useRef<ChartHandle>(null);
@@ -159,6 +160,7 @@ function ChartPanel({ candles, live, decimals }: ChartPanelProps) {
                 live={live}
                 onCrosshair={handleCrosshair}
                 onRange={setRange}
+                onReachStart={onLoadOlder}
             />
 
             {activeCandle && (

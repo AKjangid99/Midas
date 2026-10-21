@@ -125,15 +125,17 @@ export function PortfolioProvider({ children }: PropsWithChildren) {
     if (!signedIn) return;
 
     try {
-      const [nextBalance, nextPositions, nextOrders] = await Promise.all([
+      const [nextBalance, nextPositions, nextOrders, nextFills] = await Promise.all([
         api.getBalance(),
         api.getPositions(),
         api.getOrders(),
+        api.getFills().catch(() => null),
       ]);
 
       setBalance(nextBalance);
       setPositions(nextPositions);
       setAllOrders(nextOrders);
+      if (nextFills) setFills(nextFills);
       announceFills(nextOrders);
     } catch {
     } finally {
@@ -149,26 +151,6 @@ export function PortfolioProvider({ children }: PropsWithChildren) {
   const placeOrder = useCallback(
     async (order: NewOrder) => {
       const result = await api.createOrder(order);
-
-      // TODO: there is no fills endpoint. These are the fills returned by our
-      // own orders (always as taker), so they are lost on restart and never
-      // include a resting order that fills later. Swap for GET /fills if the
-      // backend adds one.
-      if (result.fills.length > 0) {
-        setFills((current) => [
-          ...result.fills.map((fill) => ({
-            id: `${fill.orderId}:${fill.createdAt}:${fill.price}`,
-            symbol: fill.symbol,
-            side: order.side,
-            price: fill.price,
-            quantity: fill.quantity,
-            role: 'taker' as const,
-            timestamp: fill.createdAt,
-          })),
-          ...current,
-        ]);
-      }
-
       refreshSoon();
       return summarizeFills(result.fills);
     },

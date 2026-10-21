@@ -15,6 +15,7 @@ import {
 } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { Candle } from '@/lib/types';
 import { Colors } from '@/theme/theme';
 
 import {
@@ -22,15 +23,16 @@ import {
     CHART_OPTIONS,
     CHART_THEME,
     DEFAULT_VISIBLE,
+    LOAD_OLDER_WITHIN,
     RIGHT_OFFSET,
     VOLUME_SCALE_MARGINS,
     VOLUME_SERIES_OPTIONS,
 } from './chartOptions';
-import { ChartHandle, ChartHostProps, toChartCandles } from './types';
+import { ChartHandle, ChartHostProps, prependedCount, toChartCandles } from './types';
 
 
 const ChartHost = forwardRef<ChartHandle, ChartHostProps>(function ChartHost(
-    { candles, live, onCrosshair, onRange },
+    { candles, live, onCrosshair, onRange, onReachStart },
     ref
 ) {
     const containerRef = useRef<HTMLDivElement | null>(null);
@@ -41,11 +43,25 @@ const ChartHost = forwardRef<ChartHandle, ChartHostProps>(function ChartHost(
     const candlesRef = useRef(candles);
     candlesRef.current = candles;
 
+    const liveRef = useRef(live);
+    liveRef.current = live;
+
     const onCrosshairRef = useRef(onCrosshair);
     onCrosshairRef.current = onCrosshair;
 
     const onRangeRef = useRef(onRange);
     onRangeRef.current = onRange;
+
+    const onReachStartRef = useRef(onReachStart);
+    onReachStartRef.current = onReachStart;
+
+    const shownRef = useRef<Candle[]>([]);
+
+    const checkStart = useCallback(() => {
+        const range = chartRef.current?.timeScale().getVisibleLogicalRange();
+        if (range && range.from < LOAD_OLDER_WITHIN) onReachStartRef.current?.();
+    }, []);
+
     const resetView = useCallback(() => {
         const chart = chartRef.current;
         if (!chart) return;
@@ -62,7 +78,8 @@ const ChartHost = forwardRef<ChartHandle, ChartHostProps>(function ChartHost(
         chart.priceScale('right').applyOptions({ autoScale: true });
 
         onRangeRef.current?.({ bars: visibleBars(chart), moved: false });
-    }, []);
+        checkStart();
+    }, [checkStart]);
 
     useEffect(() => {
         const container = containerRef.current;
@@ -107,6 +124,7 @@ const ChartHost = forwardRef<ChartHandle, ChartHostProps>(function ChartHost(
             if (Date.now() < quietUntilRef.current) return;
 
             onRangeRef.current?.({ bars: visibleBars(chart), moved: true });
+            checkStart();
         });
 
         chartRef.current = chart;
@@ -115,16 +133,24 @@ const ChartHost = forwardRef<ChartHandle, ChartHostProps>(function ChartHost(
 
         return () => {
             chart.remove();
+            shownRef.current = [];
             chartRef.current = null;
             candleSeriesRef.current = null;
             volumeSeriesRef.current = null;
         };
-    }, []);
+    }, [checkStart]);
 
     useEffect(() => {
+        const chart = chartRef.current;
         const candleSeries = candleSeriesRef.current;
         const volumeSeries = volumeSeriesRef.current;
-        if (!candleSeries || !volumeSeries) return;
+        if (!chart || !candleSeries || !volumeSeries) return;
+
+        const added = prependedCount(shownRef.current, candles);
+        shownRef.current = candles;
+
+        const range = added > 0 ? chart.timeScale().getVisibleLogicalRange() : null;
+        if (added > 0) quietUntilRef.current = Date.now() + 250;
 
         const points = toChartCandles(candles);
 
@@ -146,26 +172,29 @@ const ChartHost = forwardRef<ChartHandle, ChartHostProps>(function ChartHost(
             }))
         );
 
-        resetView();
-    }, [candles, resetView]);
+        if (added === 0) {
+            resetView();
+            return;
+        }
+
+        if (liveRef.current) showLive(candleSeries, volumeSeries, liveRef.current);
+
+        if (range) {
+            chart.timeScale().setVisibleLogicalRange({
+                from: range.from + added,
+                to: range.to + added,
+            });
+        }
+
+        checkStart();
+    }, [candles, resetView, checkStart]);
 
     useEffect(() => {
         const candleSeries = candleSeriesRef.current;
         const volumeSeries = volumeSeriesRef.current;
         if (!candleSeries || !volumeSeries || !live) return;
 
-        const [point] = toChartCandles([live]);
-        const time = point.time as UTCTimestamp;
-
-        candleSeries.update({ ...point, time });
-        volumeSeries.update({
-            time,
-            value: point.volume,
-            color:
-                point.close >= point.open
-                    ? `${CHART_THEME.up}55`
-                    : `${CHART_THEME.down}55`,
-        });
+        showLive(candleSeries, volumeSeries, live);
     }, [live]);
 
     useImperativeHandle(ref, () => ({ fitContent: resetView }), [resetView]);
@@ -176,6 +205,25 @@ const ChartHost = forwardRef<ChartHandle, ChartHostProps>(function ChartHost(
         </View>
     );
 });
+
+function showLive(
+    candleSeries: ISeriesApi<'Candlestick'>,
+    volumeSeries: ISeriesApi<'Histogram'>,
+    live: Candle
+) {
+    const [point] = toChartCandles([live]);
+    const time = point.time as UTCTimestamp;
+
+    candleSeries.update({ ...point, time });
+    volumeSeries.update({
+        time,
+        value: point.volume,
+        color:
+            point.close >= point.open
+                ? `${CHART_THEME.up}55`
+                : `${CHART_THEME.down}55`,
+    });
+}
 
 function visibleBars(chart: IChartApi) {
     const range = chart.timeScale().getVisibleLogicalRange();

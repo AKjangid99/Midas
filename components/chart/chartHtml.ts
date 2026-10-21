@@ -5,6 +5,7 @@ import {
     CHART_OPTIONS,
     CHART_THEME,
     DEFAULT_VISIBLE,
+    LOAD_OLDER_WITHIN,
     RIGHT_OFFSET,
     VOLUME_SCALE_MARGINS,
     VOLUME_SERIES_OPTIONS,
@@ -43,6 +44,38 @@ function setData(candles) {
     volumeSeries.setData(candles.map(volumeBar));
 
     fitContent();
+}
+
+// Older history for the left edge: put it in front, then shift the view by the
+// same number of bars so what the user is looking at doesn't jump.
+function prepend(older) {
+    const first = series[0];
+    const fresh = first
+        ? older.filter(function (candle) { return candle.time < first.time; })
+        : older;
+    if (fresh.length === 0) return;
+
+    const range = chart.timeScale().getVisibleLogicalRange();
+    quietUntil = Date.now() + 250;
+
+    series = fresh.concat(series);
+    candleSeries.setData(series);
+    volumeSeries.setData(series.map(volumeBar));
+
+    if (range) {
+        chart.timeScale().setVisibleLogicalRange({
+            from: range.from + fresh.length,
+            to: range.to + fresh.length,
+        });
+    }
+
+    checkStart();
+}
+
+// Ask for more history when the oldest loaded candle is close to coming on screen.
+function checkStart() {
+    const range = chart.timeScale().getVisibleLogicalRange();
+    if (range && range.from < ${LOAD_OLDER_WITHIN}) post({ type: 'reachStart' });
 }
 
 // Volume bars are tinted by the candle they belong to, at low opacity so they
@@ -84,6 +117,7 @@ function fitContent() {
     chart.priceScale('right').applyOptions({ autoScale: true });
 
     post({ type: 'range', bars: visibleBars(), moved: false });
+    checkStart();
 }
 
 function visibleBars() {
@@ -95,6 +129,7 @@ chart.timeScale().subscribeVisibleLogicalRangeChange(function () {
     if (Date.now() < quietUntil) return;
 
     post({ type: 'range', bars: visibleBars(), moved: true });
+    checkStart();
 });
 
 chart.subscribeCrosshairMove(function (param) {
@@ -150,7 +185,7 @@ export function buildChartHtml(): string {
 
   ${CHART_BOOTSTRAP}
 
-  window.__chart = { setData: setData, update: update, fitContent: fitContent };
+  window.__chart = { setData: setData, prepend: prepend, update: update, fitContent: fitContent };
 })();
 </script>
 </body>

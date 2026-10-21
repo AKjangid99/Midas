@@ -13,6 +13,8 @@ export const DEFAULT_VISIBLE = 55;
 /** Empty slots past the newest candle — the margin every trading app leaves. */
 export const RIGHT_OFFSET = 6;
 
+export const LOAD_OLDER_WITHIN = 15;
+
 /** Chart colours, shared by the WebView build and the web build. */
 export const CHART_THEME = {
     background: Colors.background,

@@ -68,7 +68,7 @@ export type Fill = {
     side: 'buy' | 'sell';
     price: number;
     quantity: number;
-    role: 'taker';
+    role: 'maker' | 'taker';
     /** ISO timestamp. */
     timestamp: string;
 };

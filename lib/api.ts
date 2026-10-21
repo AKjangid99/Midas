@@ -1,5 +1,5 @@
 import { API_URL } from '@/lib/config';
-import { Balance, Candle, Order, Position } from '@/lib/types';
+import { Balance, Candle, Fill, Order, Position } from '@/lib/types';
 
 let token: string | null = null;
 let onUnauthorized: (() => void) | null = null;
@@ -232,6 +232,31 @@ export async function getOrders(): Promise<Order[]> {
             status: row.status ?? 'open',
         };
     });
+}
+
+
+export async function getFills(limit = 100): Promise<Fill[]> {
+    const rows = await request<
+        {
+            id: string;
+            symbol: string;
+            price: unknown;
+            qty: unknown;
+            side: string;
+            role?: string;
+            createdAt: string;
+        }[]
+    >(`/fills?limit=${limit}`);
+
+    return rows.map((row) => ({
+        id: String(row.id),
+        symbol: row.symbol,
+        side: fromApiSide(row.side),
+        price: num(row.price),
+        quantity: num(row.qty),
+        role: row.role === 'maker' ? 'maker' : 'taker',
+        timestamp: row.createdAt,
+    }));
 }
 
 export async function addBalance(amount: number) {

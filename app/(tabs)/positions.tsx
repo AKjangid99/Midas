@@ -137,7 +137,7 @@ function TabContent({ tab, positions, orders, fills, onClosePosition, onCancelOr
     case 'fills':
       if (fills.length === 0) {
         return (
-          <EmptyState title="No fills yet" hint="Trades you execute this session will be listed here." />
+          <EmptyState title="No fills yet" hint="Trades you execute will be listed here." />
         );
       }
       return fills.map((fill) => <FillRow key={fill.id} fill={fill} />);

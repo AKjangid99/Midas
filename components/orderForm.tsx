@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { LeverageChip, LeverageOptions } from '@/components/orderTicket/leverageSelector';
+import LeverageSlider from '@/components/orderTicket/leverageSlider';
 import SideToggle, { type OrderSide } from '@/components/orderTicket/sideToggle';
-import SizeSlider from '@/components/orderTicket/sizeSlider';
 import TicketField from '@/components/orderTicket/ticketField';
 import Button from '@/components/ui/button';
 import CoinAvatar from '@/components/ui/coinAvatar';
@@ -28,7 +27,6 @@ const ORDER_TYPE_TABS: { key: OrderType; label: string }[] = [
 
 // Orders went out at 1x before leverage was selectable; keep that as the default.
 const DEFAULT_LEVERAGE = 1;
-const QUANTITY_DECIMALS = 4;
 const SHEET_REST_FRACTION = 0.82;
 
 
@@ -57,18 +55,11 @@ function placedOrderToast(order: NewOrder, outcome: OrderOutcome): ToastOptions 
     };
 }
 
-/** Rounds down so a slider-sized order never exceeds what the account can afford. */
-function formatQuantity(quantity: number): string {
-    if (!(quantity > 0)) return '';
-    const factor = 10 ** QUANTITY_DECIMALS;
-    return String(Math.floor(quantity * factor) / factor);
-}
-
 type OrderFormProps = {
     symbol: string;
     /** Latest market price. Market orders are sent at this price. */
     lastPrice: number;
-    /** Free balance, used for the size slider and the summary. */
+    /** Free balance, shown in the summary. */
     available: number;
     visible: boolean;
     /** Side selected when the form opens (the Long or Short button tapped). */
@@ -89,7 +80,6 @@ export default function OrderForm({
     const [side, setSide] = useState<OrderSide>(initialSide);
     const [orderType, setOrderType] = useState<OrderType>('limit');
     const [leverage, setLeverage] = useState(DEFAULT_LEVERAGE);
-    const [leverageOpen, setLeverageOpen] = useState(false);
 
     const [price, setPrice] = useState('');
     const [quantity, setQuantity] = useState('');
@@ -123,11 +113,6 @@ export default function OrderForm({
 
     const marginRequired = orderValue !== undefined ? orderValue / leverage : undefined;
 
-    // The slider sizes against everything the free balance can open at this leverage.
-    const maxQuantity = referencePrice > 0 ? (available * leverage) / referencePrice : 0;
-    const sizeFraction =
-        maxQuantity > 0 && quantityNumber > 0 ? Math.min(quantityNumber / maxQuantity, 1) : 0;
-
     const clearError = () => setError('');
 
     const handleSideChange = (next: OrderSide) => {
@@ -140,11 +125,6 @@ export default function OrderForm({
         clearError();
     };
 
-    const handleLeverageChange = (next: number) => {
-        setLeverage(next);
-        setLeverageOpen(false);
-    };
-
     const handlePriceChange = (value: string) => {
         setPrice(value);
         clearError();
@@ -152,11 +132,6 @@ export default function OrderForm({
 
     const handleQuantityChange = (value: string) => {
         setQuantity(value);
-        clearError();
-    };
-
-    const handleSizeFraction = (fraction: number) => {
-        setQuantity(formatQuantity(maxQuantity * fraction));
         clearError();
     };
 
@@ -224,7 +199,6 @@ export default function OrderForm({
 
     const handleDismiss = () => {
         setError('');
-        setLeverageOpen(false);
         onClose();
     };
 
@@ -235,16 +209,7 @@ export default function OrderForm({
             onClose={handleDismiss}
             restFraction={SHEET_REST_FRACTION}
             leading={<CoinAvatar symbol={base} size={28} />}
-            trailing={
-                <LeverageChip
-                    value={leverage}
-                    open={leverageOpen}
-                    onPress={() => setLeverageOpen((open) => !open)}
-                />
-            }
         >
-            {leverageOpen && <LeverageOptions value={leverage} onChange={handleLeverageChange} />}
-
             <SideToggle value={side} onChange={handleSideChange} />
 
             <UnderlineTabs
@@ -288,12 +253,7 @@ export default function OrderForm({
             </View>
 
             <View style={styles.slider}>
-                <SizeSlider
-                    value={sizeFraction}
-                    onChange={handleSizeFraction}
-                    color={sideColor}
-                    disabled={maxQuantity <= 0}
-                />
+                <LeverageSlider value={leverage} onChange={setLeverage} color={sideColor} />
             </View>
 
             <View style={styles.summary}>
