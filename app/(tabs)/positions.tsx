@@ -3,7 +3,7 @@ import { ActivityIndicator, Platform, ScrollView, StyleSheet, Text, View } from 
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import FillRow from '@/components/fillRow';
-import OpenOrders from '@/components/openOrders';
+import OpenOrders, { OrderRow } from '@/components/openOrders';
 import EquityHero from '@/components/portfolio/equityHero';
 import PositionCard from '@/components/positionCard';
 import SignInPrompt from '@/components/signInPrompt';
@@ -14,42 +14,30 @@ import { useAuth } from '@/contexts/auth';
 import { usePortfolio, usePortfolioPolling } from '@/contexts/portfolio';
 import { useToast } from '@/contexts/toast';
 import { errorMessage } from '@/lib/errors';
-import { baseAsset, perpLabel } from '@/lib/format';
+import { perpLabel } from '@/lib/format';
 import { usePullToRefresh } from '@/hooks/use-pull-to-refresh';
 import { Fill, Order, Position } from '@/lib/types';
 import { Colors, Space, Type } from '@/theme/theme';
 
-type Tab = 'positions' | 'orders' | 'fills';
+type Tab = 'positions' | 'orders' | 'history' | 'fills';
 
 const TAB_LABELS: Record<Tab, string> = {
   positions: 'Positions',
   orders: 'Orders',
+  history: 'History',
   fills: 'Fills',
 };
 
 export default function PositionsScreen() {
   usePortfolioPolling();
 
-  const { summary, positions, orders, fills, loading, refresh, closePosition, cancelOrder } =
+  const { summary, positions, orders, orderHistory, fills, loading, refresh, cancelOrder } =
     usePortfolio();
   const { refreshControl, refreshing } = usePullToRefresh(refresh);
   const { session } = useAuth();
   const [tab, setTab] = useState<Tab>('positions');
 
   const toast = useToast();
-
-  const handleClose = async (position: Position) => {
-    try {
-      await closePosition(position);
-      toast.show({
-        variant: 'success',
-        title: 'Position closed',
-        detail: `${perpLabel(position.symbol)} · ${position.size} ${baseAsset(position.symbol)}`,
-      });
-    } catch (e) {
-      toast.show({ variant: 'error', title: 'Could not close position', detail: errorMessage(e) });
-    }
-  };
 
   const handleCancel = async (order: Order) => {
     try {
@@ -63,11 +51,17 @@ export default function PositionsScreen() {
   const counts: Record<Tab, number> = {
     positions: positions.length,
     orders: orders.length,
+    history: orderHistory.length,
     fills: fills.length,
   };
 
   // Until the first fetch lands, a spinner reads better than a false "nothing here".
-  const firstLoad = loading && positions.length === 0 && orders.length === 0 && fills.length === 0;
+  const firstLoad =
+    loading &&
+    positions.length === 0 &&
+    orders.length === 0 &&
+    orderHistory.length === 0 &&
+    fills.length === 0;
 
   const tabs = (Object.keys(TAB_LABELS) as Tab[]).map((key) => ({
     key,
@@ -107,8 +101,8 @@ export default function PositionsScreen() {
             tab={tab}
             positions={positions}
             orders={orders}
+            orderHistory={orderHistory}
             fills={fills}
-            onClosePosition={handleClose}
             onCancelOrder={handleCancel}
           />
         )}
@@ -121,18 +115,31 @@ type TabContentProps = {
   tab: Tab;
   positions: Position[];
   orders: Order[];
+  orderHistory: Order[];
   fills: Fill[];
-  onClosePosition: (position: Position) => void;
   onCancelOrder: (order: Order) => void;
 };
 
-function TabContent({ tab, positions, orders, fills, onClosePosition, onCancelOrder }: TabContentProps) {
+function TabContent({
+  tab,
+  positions,
+  orders,
+  orderHistory,
+  fills,
+  onCancelOrder,
+}: TabContentProps) {
   switch (tab) {
     case 'positions':
-      return <PositionList positions={positions} onClose={onClosePosition} />;
+      return <PositionList positions={positions} />;
 
     case 'orders':
       return <OpenOrders orders={orders} onCancel={onCancelOrder} />;
+
+    case 'history':
+      if (orderHistory.length === 0) {
+        return <EmptyState title="No order history" hint="Filled and cancelled orders will be listed here." />;
+      }
+      return orderHistory.map((order) => <OrderRow key={order.id} order={order} />);
 
     case 'fills':
       if (fills.length === 0) {
@@ -144,12 +151,7 @@ function TabContent({ tab, positions, orders, fills, onClosePosition, onCancelOr
   }
 }
 
-type PositionListProps = {
-  positions: Position[];
-  onClose: (position: Position) => void;
-};
-
-function PositionList({ positions, onClose }: PositionListProps) {
+function PositionList({ positions }: { positions: Position[] }) {
   if (positions.length === 0) {
     return <EmptyState title="No open positions" hint="Positions you open will show up here." />;
   }
@@ -157,7 +159,7 @@ function PositionList({ positions, onClose }: PositionListProps) {
   return (
     <View style={styles.positionList}>
       {positions.map((position) => (
-        <PositionCard key={position.id} position={position} onClose={onClose} />
+        <PositionCard key={position.id} position={position} />
       ))}
     </View>
   );

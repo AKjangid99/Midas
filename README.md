@@ -1,117 +1,164 @@
-# Midas ( Perps trading ) 
+<p align="center">
+  <img src="assets/images/icon-rounded.png" alt="Midas logo" width="120" />
+</p>
 
-A mobile-first perpetual-futures trading UI built with [Expo](https://expo.dev) and [Expo Router](https://docs.expo.dev/router/introduction). It ships four screens — **Markets**, **Trade**, **Positions** and **Account** — wrapped in a flat, dark, exchange-style theme, with a real candlestick chart powered by [`lightweight-charts`](https://github.com/tradingview/lightweight-charts).
+<h1 align="center">Midas (Perps trading)</h1>
 
-The app runs entirely on **mock data** (see [`data/`](data)) — there is no backend wired up yet. It's a front-end reference / prototype for a perps exchange client.
+<p align="center">
+  Mobile client for a perpetual-futures exchange · Expo + React Native
+  <br />
+  <a href="https://github.com/AKjangid99/perps-test"><strong>Backend repo →</strong></a>
+</p>
 
-> Screenshots below are from the iOS simulator (iPhone 17 Pro) and live in [`demoImg/`](demoImg).
+---
 
-## Screens
+A dark, exchange-style trading app with four tabs: **Markets**, **Trade**, **Portfolio** and **Account**. It talks to the [backend](https://github.com/AKjangid99/perps-test) over REST (auth, orders, balances, candles, depth) and a WebSocket (live trades and order-book updates). Guests can browse; trading needs a sign-in.
 
-### Markets
+<p>
+  <img src="demoImg/markets.png" alt="Markets" width="200" />
+  <img src="demoImg/trade.png" alt="Trade" width="200" />
+  <img src="demoImg/long_shot.png" alt="Order form" width="200" />
+  <img src="demoImg/protfolio.png" alt="Portfolio" width="200" />
+</p>
 
-The landing tab. A `FlatList` of perp and spot markets, each row showing the token badge, pair, max leverage, 24h volume, an inline sparkline of recent price action, the last price and 24h change. Rows animate in with Reanimated, support pull-to-refresh, and tapping one routes to the Trade screen for that symbol. Search, filter chips (All / Favorites / Perps / Spot / Gainers / Losers), a sort bar and a board-summary header are all built and present in the source, currently commented out in [`app/(tabs)/index.tsx`](app/(tabs)/index.tsx).
+## Architecture
 
-<img src="demoImg/markets.png" alt="Markets screen" width="250" />
+```mermaid
+flowchart TB
+    subgraph UI["Screens (app/, components/)"]
+        direction LR
+        Markets[Markets] ~~~ Trade["Trade<br/>chart · order form · book"] ~~~ Portfolio[Portfolio] ~~~ Account[Account]
+    end
 
-### Trade
+    subgraph State["State (contexts/, hooks/)"]
+        direction LR
+        Auth[AuthProvider] ~~~ MarketsCtx[MarketsProvider] ~~~ PortfolioCtx[PortfolioProvider] ~~~ Hooks["useCandles · useOrderBook"]
+    end
 
-A full-height candlestick + volume chart with pan, pinch-zoom and a scrub crosshair. Above the chart floats a readout of identity and price that swaps to a live OHLC legend while scrubbing; timeframe pills (`1H` / `4H` / `1D` / `1W`) switch the series. The **Trade** button opens the order form as a bottom sheet — Limit / Market toggle, price and quantity inputs, quick-size chips, a computed order value and a Buy/Sell action.
+    subgraph Lib["Services (lib/)"]
+        direction LR
+        API["api.ts<br/>REST + bearer token"] ~~~ WS["ws.ts<br/>shared socket, auto-reconnect"]
+    end
 
-<img src="demoImg/trade.png" alt="Trade screen" width="250" /> <img src="demoImg/long_shot.png" alt="Order form" width="250" />
+    subgraph Backend["Backend: AKjangid99/perps-test"]
+        direction LR
+        HTTP["backend :3000"] <--> Redis[("Redis streams")]
+        Engine["matching engine"] <--> Redis
+        WSS["ws_gateway :8080"] <--> Redis
+        Redis --> DB[("TimescaleDB")]
+    end
 
-### Positions
+    UI --> State
+    State --> API & WS
+    API <-->|HTTP| HTTP
+    WS <-->|WebSocket| WSS
+```
 
-The portfolio tab. A summary card totals account equity, unrealised PnL, margin used, notional and free margin across open positions. Below, a segmented control switches between **Positions** (long/short cards with entry, mark, liquidation price, margin and funding, plus a Close action), **Orders** (open orders with cancel) and **Fills** (executed trades).
+- **`lib/api.ts`** is the only REST client. It attaches the token, signs you out on a 401, and normalises responses (string → number, `long/short` ↔ `buy/sell`).
+- **`lib/ws.ts`** keeps one socket for the whole app, counts subscribers per symbol, and reconnects with backoff.
+- **`MarketsProvider`** loads the markets and their 24h stats, then streams live prices. **`PortfolioProvider`** holds the balance, positions, orders and fills, and polls every 10s while a portfolio screen is open.
+- **`useCandles`** builds the live candle from trades. **`useOrderBook`** keeps the book in sync from a snapshot plus sequenced updates.
 
-<img src="demoImg/protfolio.png" alt="Positions screen" width="250" />
+## Flows
 
-### Account
+### User journey
 
-Identity header (username, shortened wallet address, VIP tier), a total-account-value card with Deposit / Withdraw / Transfer actions, a margin-health meter, a per-asset balances list, 30-day trading stats, recent transfers and a settings list.
+```mermaid
+flowchart LR
+    M[Markets] -->|tap market| T[Trade]
+    T -->|tap Trade| S{Signed in?}
+    S -->|no| L[Login] --> T
+    S -->|yes| F[Order form] -->|submit| P[Portfolio]
+    P -->|cancel order| P
+```
 
-<img src="demoImg/account.png" alt="Account screen" width="250" />
+### Placing an order
+
+```mermaid
+sequenceDiagram
+    actor User
+    participant Form as OrderForm
+    participant PF as PortfolioProvider
+    participant BE as Backend
+
+    User->>Form: side, type, price, qty, leverage
+    Form->>PF: placeOrder()
+    PF->>BE: POST /createorder
+    BE-->>PF: { orderId, fills }
+    PF-->>Form: filled qty + avg price → toast
+    PF->>BE: refresh balance, positions, orders, fills
+    loop every 10s on Portfolio / Account
+        PF->>BE: poll
+        PF-->>User: "Order filled" toast for newly filled orders
+    end
+```
+
+### Live order book
+
+```mermaid
+sequenceDiagram
+    participant Hook as useOrderBook
+    participant WS as ws.ts
+    participant BE as Backend
+
+    Hook->>WS: subscribe(symbol)
+    Hook->>BE: POST /getdepth → snapshot + seq
+    BE-->>WS: orderbook deltas
+    WS-->>Hook: apply deltas newer than seq
+    Note over WS,Hook: On reconnect: resubscribe and fetch a fresh snapshot
+```
+
+## Run it locally
+
+**Prerequisites:** Node 20+, [Bun](https://bun.sh) 1.3+, Docker, and Xcode or Android Studio (or just a browser / [Expo Go](https://expo.dev/go)).
+
+### 1. Backend
+
+```bash
+git clone https://github.com/AKjangid99/perps-test.git && cd perps-test
+docker compose up -d                          # TimescaleDB + Redis
+for s in backend engin db_poller price_feeder ws_gateway; do cp -n apps/$s/.env.example apps/$s/.env; done
+bun install
+(cd apps/db && bunx prisma generate && bunx prisma migrate deploy)
+docker exec -i perps-timescaledb psql -U postgres -d perps < apps/db/timescale/candles_1m.sql
+bun run dev                                   # REST on :3000, WebSocket on :8080
+```
+
+Set `JWT_SECRET` in `apps/backend/.env` to any value. To make the market move, run the bot in another terminal: `cd apps/mock_trader && bun start`.
+
+### 2. App
+
+```bash
+git clone https://github.com/AKjangid99/perps_Mobile.git && cd perps_Mobile
+npm install
+cp .env.example .env
+npx expo start            # press i (iOS), a (Android), w (web), or scan the QR code
+```
+
+`.env` defaults to `localhost`, which works for the iOS simulator and the web. Use `10.0.2.2` on the Android emulator, or your computer's LAN IP on a physical phone. Restart Expo after you change it.
+
+Then sign up, deposit from **Account**, and place an order from **Trade**.
+
+| Command | What it does |
+| --- | --- |
+| `npm run ios` / `android` / `web` | Build and run on a platform |
+| `npx expo start -c` | Start with a cleared cache |
+| `npm run lint` | Lint |
+| `node scripts/sync-chart-bundle.js` | Regenerate the chart bundle |
 
 ## Project structure
 
 ```
-app/                     Expo Router routes (file-based)
-  _layout.tsx            Root stack; pins navigation chrome to the dark theme
-  (tabs)/
-    _layout.tsx          Bottom tab bar (Markets, Trade, Positions, Account)
-    index.tsx            Markets
-    trade.tsx            Trade
-    positions.tsx        Positions / portfolio
-    account.tsx          Account
-  login.tsx, modal.tsx   Scaffolded, not currently in the active flow
-
-components/              Screen building blocks
-  priceChart.tsx         Native chrome around the chart (readout, OHLC, timeframes)
-  orderForm.tsx          Order entry bottom sheet
-  market_rows.tsx        Market list row
-  sparkline.tsx          Inline row sparkline
-  positionCard.tsx, openOrders.tsx, fillRow.tsx, balanceRow.tsx, marketHeader.tsx
-  orderBook.tsx
-  chart/                 lightweight-charts integration (see below)
-  ui/                    Icon + collapsible primitives
-
-data/                   Mock data + helpers (markets, candles, orders, positions, account)
-hooks/                  Color-scheme, theme-color and persisted-storage hooks
-theme/theme.ts          Color palette and fonts
-contexts/auth.tsx       Session context (currently disabled in the root layout)
-scripts/                sync-chart-bundle.js, reset-project.js
-assets/images/          Icons, splash art and the screenshots above
+app/            Routes: root stack, login modal, (tabs)/ Markets · Trade · Portfolio · Account
+components/     Screen UI; chart/ wraps lightweight-charts (WebView on native, direct on web)
+contexts/       auth, markets, portfolio, toast
+hooks/          use-candles, use-orderbook, use-storage-state, …
+lib/            api (REST), ws (WebSocket), config, types, portfolio maths, format
+theme/          Colours and fonts
 ```
-
-## The chart
-
-Candles, volume, pan, pinch-zoom and the crosshair come from `lightweight-charts`, integrated with a platform split so the same `<ChartHost>` API works everywhere:
-
-- **Native** ([`components/chart/chartHost.tsx`](components/chart/chartHost.tsx)) renders the chart inside a `react-native-webview`. The library is inlined as an HTML string ([`chartHtml.ts`](components/chart/chartHtml.ts) + [`lightweightChartsBundle.ts`](components/chart/lightweightChartsBundle.ts)); data and commands are injected over the WebView bridge and crosshair/range events come back as JSON messages.
-- **Web** ([`components/chart/chartHost.web.tsx`](components/chart/chartHost.web.tsx)) imports `lightweight-charts` directly and drives the chart API in-process.
-
-Shared chart styling lives in [`chartOptions.ts`](components/chart/chartOptions.ts) and the handle/prop types in [`types.ts`](components/chart/types.ts).
-
-`lightweightChartsBundle.ts` is a **generated file** — do not edit it by hand. The [`scripts/sync-chart-bundle.js`](scripts/sync-chart-bundle.js) script reads the standalone production build from `node_modules` and rewrites it as an escaped TypeScript string. It runs automatically on `postinstall`; regenerate it manually with:
-
-```bash
-node scripts/sync-chart-bundle.js
-```
-
-## Get started
-
-1. Install dependencies (this also syncs the chart bundle via `postinstall`):
-
-   ```bash
-   npm install
-   ```
-
-2. Start the app:
-
-   ```bash
-   npx expo start
-   ```
-
-   Then open it in a [development build](https://docs.expo.dev/develop/development-builds/introduction/), the [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/), the [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/), or [Expo Go](https://expo.dev/go). Platform shortcuts are also available:
-
-   ```bash
-   npm run ios       # or: android, web
-   npm run lint
-   ```
 
 ## Tech stack
 
-- **Expo** `~54` with the new architecture and React Compiler enabled
-- **React Native** `0.81` / **React** `19`
-- **Expo Router** `~6` for file-based, typed routes
-- **lightweight-charts** `^5` for candlesticks and volume
-- **react-native-reanimated** + **react-native-gesture-handler** for animation and gestures
-- **react-native-webview** to host the chart on native
-- **expo-secure-store** for the (scaffolded) session persistence
+Expo 54 · React Native 0.81 · React 19 · Expo Router 6 · lightweight-charts 5 · Reanimated · Gesture Handler · expo-secure-store
 
-## Notes
-
-- The UI is **dark-only** by design; the navigation chrome in [`app/_layout.tsx`](app/_layout.tsx) is pinned to a dark theme so light backgrounds never bleed through.
-- Authentication ([`contexts/auth.tsx`](contexts/auth.tsx), [`app/login.tsx`](app/login.tsx)) is scaffolded but commented out — the app currently opens straight into the tabs.
-- All figures (prices, balances, PnL, positions) are illustrative mock data.
-</content>
+`components/chart/lightweightChartsBundle.ts` is generated by `postinstall`, so don't edit it by hand.

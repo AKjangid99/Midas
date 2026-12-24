@@ -1,6 +1,5 @@
 import { StyleSheet, Text, View } from 'react-native';
 
-import Button from '@/components/ui/button';
 import Card from '@/components/ui/card';
 import CoinAvatar from '@/components/ui/coinAvatar';
 import { baseAsset, formatPrice, perpLabel, usd } from '@/lib/format';
@@ -13,12 +12,7 @@ const SAFE_DISTANCE_PERCENT = 33;
 // Closer than this, the bar turns red.
 const DANGER_DISTANCE_PERCENT = 10;
 
-type PositionCardProps = {
-    position: Position;
-    onClose?: (position: Position) => void;
-};
-
-export default function PositionCard({ position, onClose }: PositionCardProps) {
+export default function PositionCard({ position }: { position: Position }) {
     const base = baseAsset(position.symbol);
     const isLong = position.side === 'long';
 
@@ -64,16 +58,6 @@ export default function PositionCard({ position, onClose }: PositionCardProps) {
                 <LiquidationBar
                     liquidationPrice={position.liquidationPrice}
                     distancePercent={liquidationDistance}
-                />
-            )}
-
-            {onClose && (
-                <Button
-                    title="Close position"
-                    variant="ghost"
-                    height={36}
-                    onPress={() => onClose(position)}
-                    style={styles.closeButton}
                 />
             )}
         </Card>
@@ -175,9 +159,5 @@ const styles = StyleSheet.create({
     liqLabel: {
         ...Type.label,
         color: Colors.textTertiary,
-    },
-
-    closeButton: {
-        marginTop: Space.lg,
     },
 });

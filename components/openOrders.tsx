@@ -30,11 +30,13 @@ type OrderRowProps = {
     onCancel?: (order: Order) => void;
 };
 
-function OrderRow({ order, onCancel }: OrderRowProps) {
+
+export function OrderRow({ order, onCancel }: OrderRowProps) {
     const base = baseAsset(order.symbol);
     const isLong = order.side === 'buy';
     // Only resting orders with a price can be cancelled by the backend.
     const cancellable = onCancel !== undefined && order.price !== undefined;
+    const partlyFilled = order.filledQuantity > 0 && order.filledQuantity < order.quantity;
 
     return (
         <View style={styles.row}>
@@ -54,6 +56,7 @@ function OrderRow({ order, onCancel }: OrderRowProps) {
 
             <View style={styles.right}>
                 <Text style={styles.quantity}>
+                    {partlyFilled && `${order.filledQuantity} / `}
                     {order.quantity} {base}
                 </Text>
 

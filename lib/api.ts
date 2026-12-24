@@ -204,36 +204,41 @@ export async function getPositions(): Promise<Position[]> {
     });
 }
 
-// Every order the user ever placed, newest first. Written behind the scenes,
-// so a just-placed order can take about a second to show up.
-export async function getOrders(): Promise<Order[]> {
-    const rows = await request<
-        {
-            orderId: string;
-            symbol: string;
-            side: string;
-            type?: string;
-            qty: unknown;
-            price?: unknown;
-            status?: Order['status'];
-        }[]
-    >('/getorder');
+type OrderRow = {
+    orderId: string;
+    symbol: string;
+    side: string;
+    type?: string;
+    qty: unknown;
+    filledQty?: unknown;
+    price?: unknown;
+    status?: Order['status'];
+    createdAt?: string;
+};
 
-    return rows.map((row) => {
-        const price = row.price == null ? undefined : num(row.price);
-
-        return {
-            id: String(row.orderId),
-            symbol: row.symbol,
-            side: fromApiSide(row.side),
-            orderType: row.type === 'market' ? 'market' : 'limit',
-            price,
-            quantity: num(row.qty),
-            status: row.status ?? 'open',
-        };
-    });
+function toOrder(row: OrderRow): Order {
+    return {
+        id: String(row.orderId),
+        symbol: row.symbol,
+        side: fromApiSide(row.side),
+        orderType: row.type === 'market' ? 'market' : 'limit',
+        price: row.price == null ? undefined : num(row.price),
+        quantity: num(row.qty),
+        filledQuantity: num(row.filledQty ?? 0),
+        status: row.status ?? 'open',
+        createdAt: row.createdAt,
+    };
 }
 
+export async function getOpenOrders(): Promise<Order[]> {
+    const rows = await request<OrderRow[]>('/openorders');
+    return rows.map(toOrder);
+}
+
+export async function getOrderHistory(limit = 50): Promise<Order[]> {
+    const rows = await request<OrderRow[]>(`/orderhistory?limit=${limit}`);
+    return rows.map(toOrder);
+}
 
 export async function getFills(limit = 100): Promise<Fill[]> {
     const rows = await request<
@@ -274,7 +279,6 @@ export type DepthLevel = {
 };
 
 export type DepthSnapshot = {
-    /** Stream cursor: deltas at or before this must be dropped. */
     seq: string;
     asks: DepthLevel[];
     bids: DepthLevel[];
@@ -313,8 +317,6 @@ export async function getCandles(
     const query = new URLSearchParams({
         symbol,
         interval,
-        // Epoch ms is rejected by the running backend ("Invalid candle query"),
-        // even though the contract says either works. ISO is accepted.
         from: new Date(from).toISOString(),
         to: new Date(to).toISOString(),
         limit: String(limit),
@@ -324,7 +326,6 @@ export async function getCandles(
         { time: string; open: unknown; high: unknown; low: unknown; close: unknown; volume: unknown }[]
     >(`/candles?${query}`, { auth: false });
 
-    // `time` is an ISO string, the chart wants epoch ms.
     return rows.map((row) => ({
         time: new Date(row.time).getTime(),
         open: num(row.open),

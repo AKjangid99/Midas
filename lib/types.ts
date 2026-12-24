@@ -59,7 +59,9 @@ export type Order = {
     orderType: 'limit' | 'market';
     price?: number;
     quantity: number;
+    filledQuantity: number;
     status: 'open' | 'partiallyFilled' | 'filled' | 'cancelled';
+    createdAt?: string;
 };
 
 export type Fill = {
@@ -69,7 +71,6 @@ export type Fill = {
     price: number;
     quantity: number;
     role: 'maker' | 'taker';
-    /** ISO timestamp. */
     timestamp: string;
 };
 
