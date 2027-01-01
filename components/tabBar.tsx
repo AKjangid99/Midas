@@ -1,4 +1,4 @@
-import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
+import type { BottomTabBarProps } from 'expo-router/tabs';
 import { ArrowLeftRight, ChartLine, ChartPie, UserRound, type LucideIcon } from 'lucide-react-native';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -23,7 +23,7 @@ const TAB_ICONS: Record<string, LucideIcon> = {
  * Docked bottom bar: every tab keeps its label, and the active one gets a
  * gold icon plus a short gold indicator on the top edge.
  */
-export default function TabBar({ state, descriptors, navigation }: BottomTabBarProps) {
+export default function TabBar({ state, descriptors, emitter, navigateToTab }: BottomTabBarProps) {
     const insets = useSafeAreaInsets();
 
     return (
@@ -34,14 +34,14 @@ export default function TabBar({ state, descriptors, navigation }: BottomTabBarP
                 const focused = state.index === index;
 
                 const handlePress = () => {
-                    const event = navigation.emit({
+                    const event = emitter.emit({
                         type: 'tabPress',
                         target: route.key,
                         canPreventDefault: true,
                     });
 
                     if (!focused && !event.defaultPrevented) {
-                        navigation.navigate(route.name, route.params);
+                        navigateToTab(route.key);
                     }
                 };
 
